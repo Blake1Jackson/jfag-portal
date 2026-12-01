@@ -1,0 +1,22 @@
+{
+  "name": "jfag-portal",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Jackson Family Ag farm portal",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js",
+    "check": "node --check server.js && node --check scripts/migrate.js && node --check lib.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.2",
+    "@supabase/supabase-js": "^2.46.1",
+    "cookie": "^0.7.2",
+    "express": "^4.21.1",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.1"
+  }
+}

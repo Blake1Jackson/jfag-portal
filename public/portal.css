@@ -1,0 +1,19 @@
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2a1f;--mute:#5d6b60;--line:#dfe3dc;--green:#2f6b3a;--red:#a33a2b;--amber:#9a6a12}
+@media (prefers-color-scheme:dark){:root{--bg:#141a15;--card:#1d241e;--ink:#e8ede6;--mute:#9db0a1;--line:#2f3a31;--green:#6fbf7e;--red:#e58a7c;--amber:#e0b75a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+nav.top{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
+nav.top a{color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px}nav.top a.on,nav.top a:hover{background:var(--bg)}
+nav.top .brand{font-weight:700;color:var(--green)}nav.top .sp{flex:1}nav.top .who{color:var(--mute);margin-right:6px}nav.top form{margin:0}
+button,.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--green)}button.link{background:none;border:0;color:var(--mute);padding:6px 8px}button.danger{background:transparent;border-color:var(--red);color:var(--red)}
+input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+label{display:block;font-size:13px;color:var(--mute)}label>input,label>select,label>textarea{margin-top:3px;color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(11em,1fr))}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+.wrap{overflow-x:auto}.mute{color:var(--mute)}.small{font-size:13px}.err{color:var(--red)}.ok{color:var(--green)}.warn{color:var(--amber)}
+h1{font-size:24px;margin:4px 0 14px}h2{font-size:17px;margin:0 0 10px}
+.login{max-width:380px;margin:12vh auto 0}.login img{width:120px;display:block;margin:0 auto 10px}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:9em}.row>button{flex:0 0 auto}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}

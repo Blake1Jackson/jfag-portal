@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: jfag-portal
+    runtime: node
+    plan: starter
+    region: ohio
+    branch: main
+    buildCommand: npm ci --omit=dev
+    preDeployCommand: npm run migrate
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SITE_URL
+        sync: false   # https://app.jacksonfamilyag.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false   # secret: paste in Render only
+      - key: DATABASE_URL
+        sync: false   # secret: Supabase session pooler connection string
+      - key: OWNER_EMAILS
+        sync: false   # comma-separated emails seeded as full-access owners
+      - key: SERVICE_TOKEN
+        generateValue: true
