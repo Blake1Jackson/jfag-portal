@@ -31,6 +31,29 @@
     };
   }
 
+  function collection(name) {
+    const base = '/api/col/' + encodeURIComponent(name);
+    let last = null; const subs = new Set(); let timer = null;
+    const qsnap = j => { const docs = j.docs.map(d => ({ id: d.id, exists: true, data: () => d.data })); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), metadata: { hasPendingWrites: false } }; };
+    async function refresh(force) {
+      try { const j = await api('GET', base); if (force || j.stamp !== last) { last = j.stamp; const s = qsnap(j); subs.forEach(x => x.next(s)); } }
+      catch (e) { subs.forEach(x => x.error && x.error(e)); }
+    }
+    function start() { if (!timer) { refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS); } }
+    return {
+      onSnapshot(next, error) { const s = { next, error }; subs.add(s); if (timer) refresh(true); else start(); return () => subs.delete(s); },
+      async get() { return qsnap(await api('GET', base)); },
+      doc(id) {
+        const u = base + '/' + encodeURIComponent(id);
+        return {
+          id,
+          async set(data) { const j = await api('PUT', u, data); refresh(); return j; },
+          async delete() { const j = await api('DELETE', u); refresh(); return j; },
+        };
+      },
+    };
+  }
+
   const assets = {
     async upload(file, opts) {
       const fd = new FormData(); fd.append('file', file, file.name);
@@ -47,7 +70,7 @@
   window.claude = window.claude || {};
   window.claude.use = async function (cap) {
     const m = await meP;
-    if (cap === 'db') return { doc };
+    if (cap === 'db') return { doc, collection };
     if (cap === 'assets') return m && m.write ? assets : null;
     return null;
   };

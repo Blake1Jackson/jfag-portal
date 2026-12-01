@@ -138,6 +138,7 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
   <a href="#rent" data-p="rent">Rent or drop</a>
   <a href="#opps" data-p="opps">New opportunities</a>
   <a href="#assumptions" data-p="assumptions">Assumptions</a>
+  <a href="#seed" data-p="seed">Seed sales</a>
 </nav>
 <main class="main">
 <div class="topbar"><a class="mlogo" href="#dashboard" aria-label="Dashboard"><svg class="logo" viewBox="0 0 200 214" role="img" aria-label="Jackson Family Ag, Mt. Vernon, IN" xmlns="http://www.w3.org/2000/svg">
@@ -361,6 +362,42 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
     <div class="row" style="margin-top:14px"><button class="ghost" id="reset" type="button">Reset assumptions to defaults</button><span id="resetMsg" class="note" style="margin:0"></span></div>
     <p class="note" id="srcNote"></p>
   </div>
+</section>
+<section class="page" id="p-seed" hidden>
+  <span class="tab">Seed sales · Beck's dealer</span>
+  <h1>Seed sales pipeline</h1>
+  <p class="sub">Every Beck's customer, quote and order, who sold it, what's been paid and delivered, and the commission it earns.</p>
+  <style>
+  #p-seed .ssnav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+  #p-seed .ssnav button{min-height:34px;padding:4px 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--rule)}
+  #p-seed .ssnav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  #p-seed .ssbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0}
+  #p-seed .ssboard{display:grid;grid-template-columns:repeat(6,minmax(11em,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+  #p-seed .sscol{background:var(--panel);padding:8px;min-height:120px}
+  #p-seed .sscol h3{font:600 13px Inter,sans-serif;margin:0 0 6px;display:flex;justify-content:space-between;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  #p-seed .sscard{display:block;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:8px;margin-bottom:6px;font-weight:500;min-height:0}
+  #p-seed .sscard b{display:block;font-size:14px}#p-seed .sscard small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+  #p-seed .sscard .warn{color:var(--warn);font-weight:600}
+  #p-seed .ssed{border:2px solid var(--ink);padding:14px;margin:12px 0;background:var(--bg)}
+  #p-seed .ssed h2{margin-bottom:10px}
+  #p-seed .ssg{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:8px 14px}
+  #p-seed .ssg label{display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:13px;color:var(--mute)}
+  #p-seed .ssg input,#p-seed .ssg select,#p-seed .ssg textarea{width:100%;text-align:left;color:var(--ink)}
+  #p-seed textarea{font:inherit;font-size:15px;background:var(--field);border:1px solid var(--rule);border-radius:4px;padding:4px 6px;min-height:3.2em}
+  #p-seed .sslines td input,#p-seed .sslines td select{width:100%;min-width:5em;font-size:14px}
+  #p-seed .sslines td input.w{min-width:9em;text-align:left}
+  #p-seed .sslines td{padding:4px}
+  #p-seed .x{min-height:30px;padding:2px 9px;background:transparent;color:var(--mute);border:1px solid var(--rule)}
+  #p-seed .ssnote{font-size:13px;color:var(--mute)}
+  #p-seed .ssinfo h3{font:600 17px/1.25 "Source Serif 4",Georgia,serif;margin:18px 0 4px}
+  #p-seed .ssinfo ul{margin:4px 0;padding-left:20px}#p-seed .ssinfo li{margin:3px 0}
+  #p-seed td.l small{display:block;color:var(--mute);font-size:12px}
+  #p-seed tr.done td{opacity:.5}
+  #p-seed .ssflag{color:var(--warn);font-weight:600}
+  </style>
+  <div class="ssnav" id="ssNav"></div>
+  <div class="ssbar" id="ssBar"></div>
+  <div id="ssView"></div>
 </section>
 </main>
 </div>
@@ -1118,13 +1155,13 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
  if(t.dataset.odoc!=null){const d=p.docs[+t.dataset.odoc];if(!d)return;p.docs.splice(+t.dataset.odoc,1);try{ASSETS&&await ASSETS.delete(d.id)}catch(err){}$("oppView").dataset.cur="";changed();return}
  if(t.id==="oppDel"){if(oppDel!==p.id){oppDel=p.id;t.textContent="Tap again to delete this opportunity";return}
   for(const d of p.docs){try{ASSETS&&await ASSETS.delete(d.id)}catch(err){}}S.prospects=S.prospects.filter(x=>x!==p);oppDel=null;changed();location.hash="opps"}});
-const PAGES=["dashboard","markets","triggers","fields","map","varieties","plan","rent","opps","assumptions"];
+const PAGES=["dashboard","markets","triggers","fields","map","varieties","plan","rent","opps","assumptions","seed"];
 function route(){const h=(location.hash||"").slice(1);let pg=PAGES.includes(h)?h:"dashboard";curField=null;
  curOpp=null;if(h.startsWith("opp/")){try{curOpp=decodeURIComponent(h.slice(4))}catch(e){}pg="opps"}
  if(h.startsWith("field/")){let n="";try{n=decodeURIComponent(h.slice(6))}catch(e){}if(MAP.fields.some(f=>f.n===n)){curField=n;pg="field"}}
  if(pg!=="field")lastList=pg==="map"?"map":pg==="fields"?"fields":lastList;
  PAGES.concat("field").forEach(x=>{$("p-"+x).hidden=x!==pg});const nav=pg==="field"?lastList:pg;document.querySelectorAll(".side a").forEach(a=>a.classList.toggle("on",a.dataset.p===nav));
- try{localStorage.setItem("jfag-pg",pg==="field"||curOpp?h:pg)}catch(e){}render();window.scrollTo(0,0)}
+ try{localStorage.setItem("jfag-pg",pg==="field"||curOpp?h:pg)}catch(e){}render();try{pg==="seed"&&window.SSR&&window.SSR()}catch(e){}window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 const ro=new ResizeObserver(()=>render());ro.observe($("carry"));
 initFS();
@@ -1142,6 +1179,279 @@ route();
  $("savestate").textContent="Shared with everyone on this page";
 }catch(e){}})();
 }
+</script>
+<script>
+/* Seed sales pipeline (Beck's dealer). Self-contained: own state, own db collections
+   seedsales_customers, seedsales_orders, seedsales_issues and doc seedsales/config.
+   Field names mirror the farm portal tables (customers, seed_orders, seed_order_lines,
+   seed_payments, seed_deliveries, seed_issues, sales_reps) so the data can move there. */
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=(n,d=0)=>(n<0?"−$":"$")+Math.abs(+n||0).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const n1=n=>(+n||0).toLocaleString("en-US",{maximumFractionDigits:1});
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const md=d=>{if(!d)return "";const p=String(d).slice(0,10).split("-");return p.length===3?`${+p[1]}/${+p[2]}/${p[0].slice(2)}`:esc(d)};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const STAGES=[["prospect","Prospect"],["quoted","Quoted"],["booked","Booked"],["paid","Paid"],["delivered","Delivered"],["lost","Lost"]];
+const SL=Object.fromEntries(STAGES);
+const CROPS=[["corn","Corn"],["soy","Soybeans"],["wheat","Wheat"],["cover","Cover crop"],["other","Other"]];
+const CL=Object.fromEntries(CROPS);
+const UNIT={corn:"units (80K seeds)",soy:"units (140K seeds)",wheat:"bags",cover:"bags",other:"units"};
+const CFG0={season:2027,dealerRate:"",
+ reps:[{name:"Reed",rate:"",basis:"pct"},{name:"Salesman 2",rate:"",basis:"pct"},{name:"Dealer (house)",rate:"",basis:"pct"}],
+ sched:[{by:"2026-12-15",pct:15,src:"Farm's own 2027 Beck's statement"}],
+ payouts:[]};
+const COL={cust:"seedsales_customers",ord:"seedsales_orders",iss:"seedsales_issues"};
+let D={cfg:clone(CFG0),cust:{},ord:{},iss:{}},db=null,live=false,edit=null,pending=false;
+let tab="board",fRep="all",fSeason=null,fQ="";
+try{tab=localStorage.getItem("jfag-ss-tab")||"board"}catch(e){}
+try{if(!window.claude){const ls=localStorage.getItem("jfag-ss");if(ls)D=Object.assign(D,JSON.parse(ls))}}catch(e){}
+const cfg=()=>Object.assign(clone(CFG0),D.cfg||{});
+const season=()=>fSeason||+cfg().season||2027;
+function saveLocal(){try{localStorage.setItem("jfag-ss",JSON.stringify(D))}catch(e){}}
+function put(kind,id,obj){obj.updated=new Date().toISOString();D[kind][id]=obj;
+ if(db)return db.collection(COL[kind]).doc(id).set(obj).catch(e=>msg(e&&e.code==="not_granted"?"View only: changes aren't saved":"Couldn't save"));saveLocal();return Promise.resolve()}
+function del(kind,id){delete D[kind][id];if(db)return db.collection(COL[kind]).doc(id).delete().catch(()=>msg("Couldn't delete"));saveLocal();return Promise.resolve()}
+function putCfg(c){D.cfg=c;if(db)return db.doc("seedsales/config").set(c).catch(()=>msg("Couldn't save"));saveLocal();return Promise.resolve()}
+function msg(t){const el=$("ssMsg");if(el){el.textContent=t;setTimeout(()=>{if(el.textContent===t)el.textContent=""},4000)}}
+
+/* ---------- order math ---------- */
+function tierAt(d,c){const s=(c||cfg()).sched.filter(r=>r.by&&r.pct!=="").sort((a,b)=>a.by.localeCompare(b.by));for(const r of s)if(d<=r.by)return {pct:+r.pct,by:r.by};return {pct:0,by:null}}
+function calc(o,c){c=c||cfg();
+ const lines=o.lines||[];let gross=0,units=0,uc=0,us=0;for(const l of lines){const u=+l.units||0;gross+=u*(+l.price||0);units+=u;if(l.crop==="corn")uc+=u;if(l.crop==="soy")us+=u}
+ const vol=+o.volPct||0,other=+o.otherDisc||0;
+ const pays=(o.payments||[]).filter(p=>+p.amount).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ let cum=0,paidFull=null,cash=0;
+ for(const p of pays){cum+=+p.amount;const t=tierAt(p.date||today(),c);const net=gross*(1-(vol+t.pct)/100)-other;if(!paidFull&&cum>=net-1){paidFull=p.date;cash=t.pct}}
+ if(o.cashPct!==""&&o.cashPct!=null)cash=+o.cashPct;
+ const net=gross*(1-(vol+cash)/100)-other,paid=cum,bal=net-paid;
+ const next=tierAt(today(),c);
+ const deliv=(o.deliveries||[]).reduce((a,x)=>a+(+x.units||0),0),ret=+o.returned||0;
+ const rep=(c.reps||[]).find(r=>r.name===o.rep);let comm=0;
+ if(rep&&rep.rate!==""){comm=rep.basis==="unit"?(+rep.rate)*(units-ret):net*(+rep.rate)/100}
+ const earned=["paid","delivered"].includes(o.stage)||!!paidFull;
+ const flags=[];
+ if(!o.rep)flags.push("No salesperson");
+ if(["booked","quoted"].includes(o.stage)&&bal>1&&next.by){const days=(new Date(next.by)-new Date(today()))/864e5;if(days<=21)flags.push(`${next.pct}% discount ends ${md(next.by)}`)}
+ if(deliv>units&&units)flags.push("Delivered more than ordered");
+ if(o.stage==="delivered"&&bal>1)flags.push("Delivered, not paid");
+ return {gross,units,uc,us,vol,cash,net,paid,bal,paidFull,next,deliv,ret,comm,earned,flags};
+}
+const custName=id=>(D.cust[id]||{}).name||"(no customer)";
+function ordersFor(){const s=season();return Object.entries(D.ord).map(([id,o])=>Object.assign({id},o)).filter(o=>(+o.season||season())===s&&(fRep==="all"||o.rep===fRep))}
+
+/* ---------- shell ---------- */
+const TABS=[["board","Pipeline"],["customers","Customers"],["hybrids","By hybrid"],["reps","Salespeople"],["money","Payments & discounts"],["issues","To clear up"],["setup","Setup"],["guide","How Beck's works"]];
+function render(){const pg=$("p-seed");if(!pg||pg.hidden)return;if(edit){pending=true;return}
+ const c=cfg();if(!TABS.some(t=>t[0]===tab))tab="board";
+ $("ssNav").innerHTML=TABS.map(([k,l])=>`<button type="button" data-sstab="${k}" class="${k===tab?"on":""}">${l}${k==="issues"?cntIss():""}</button>`).join("");
+ const seasons=[...new Set([2026,2027,2028,+c.season,...Object.values(D.ord).map(o=>+o.season).filter(Boolean)])].sort();
+ $("ssBar").innerHTML=(["setup","guide"].includes(tab)?"":`<label style="padding:0">Season <select id="ssSeason">${seasons.map(s=>`<option${s===season()?" selected":""}>${s}</option>`).join("")}</select></label>
+  <label style="padding:0">Salesperson <select id="ssRep"><option value="all">Everyone</option>${c.reps.map(r=>`<option${r.name===fRep?" selected":""}>${esc(r.name)}</option>`).join("")}</select></label>`)+
+  `<button type="button" data-ssnew="ord">New quote or order</button><button type="button" class="ghost" data-ssnew="cust">New customer</button><span id="ssMsg" class="ssnote">${live?"Shared with everyone on this page":"Saved on this device only"}</span>`;
+ try{$("ssView").innerHTML=VIEWS[tab]()}catch(e){$("ssView").innerHTML=`<p class="ssnote">Couldn't draw this view.</p>`}
+}
+const cntIss=()=>{const n=Object.values(D.iss).filter(i=>i.status!=="done").length;return n?` (${n})`:""};
+function figs(a){return `<div class="figs">${a.map(([b,s])=>`<div class="fg"><b>${b}</b><span>${s}</span></div>`).join("")}</div>`}
+function empty(t){return `<div class="panel" style="margin-top:12px"><p class="sub" style="margin:0">${t}</p></div>`}
+
+const VIEWS={
+board(){const O=ordersFor(),c=cfg();let t={u:0,n:0,p:0,q:0};O.forEach(o=>{const k=calc(o,c);if(["booked","paid","delivered"].includes(o.stage)){t.u+=k.units;t.n+=k.net;t.p+=k.paid}if(o.stage==="quoted")t.q+=k.net});
+ const head=figs([[n1(t.u),"Units booked"],[usd(t.n),"Booked sales (net)"],[usd(t.p),"Collected"],[usd(t.n-t.p),"Still owed"],[usd(t.q),"Open quotes"]]);
+ if(!O.length)return head+empty(`No ${season()} orders yet. Add one with "New quote or order", or import a Beck's order export under Setup.`);
+ return head+`<div class="ssboard" style="margin-top:16px">${STAGES.map(([k,l])=>{const col=O.filter(o=>(o.stage||"prospect")===k);const sum=col.reduce((a,o)=>a+calc(o,c).net,0);
+  return `<div class="sscol"><h3><span>${l} ${col.length}</span><span>${sum?usd(sum):""}</span></h3>${col.sort((a,b)=>calc(b,c).net-calc(a,c).net).map(o=>{const k2=calc(o,c);
+   return `<button type="button" class="sscard" data-ssord="${esc(o.id)}"><b>${esc(custName(o.customerId))}</b><small>${esc(o.rep||"No salesperson")} · ${n1(k2.units)} units${k2.net?" · "+usd(k2.net):""}</small>${k2.flags.length?`<small class="warn">${esc(k2.flags[0])}</small>`:""}</button>`}).join("")}</div>`}).join("")}</div>`},
+customers(){const c=cfg(),s=season();const rows=Object.entries(D.cust).map(([id,x])=>{const os=Object.entries(D.ord).map(([oid,o])=>Object.assign({id:oid},o)).filter(o=>o.customerId===id);
+  const cur=os.filter(o=>(+o.season||s)===s&&o.stage!=="lost");const k=cur.map(o=>calc(o,c));return {id,x,os,cur,u:k.reduce((a,b)=>a+b.units,0),net:k.reduce((a,b)=>a+b.net,0),bal:k.reduce((a,b)=>a+b.bal,0)}})
+  .filter(r=>(fRep==="all"||r.x.rep===fRep||r.cur.some(o=>o.rep===fRep))&&(!fQ||(r.x.name||"").toLowerCase().includes(fQ.toLowerCase())));
+ const srch=`<label style="padding:0;margin:4px 0 8px;justify-content:flex-start">Find <input id="ssQ" class="srch" value="${esc(fQ)}" placeholder="Customer name" autocomplete="off"></label>`;
+ if(!Object.keys(D.cust).length)return empty(`No customers yet. Add them with "New customer", or import a Beck's export under Setup.`);
+ return srch+`<div class="scroll"><table><tr><th class="l">Customer</th><th class="l">Salesperson</th><th>Acres</th><th class="l">Also buys</th><th>${s} units</th><th>${s} net</th><th>Balance</th><th class="l">Status</th></tr>${rows.sort((a,b)=>b.net-a.net||(a.x.name||"").localeCompare(b.x.name||"")).map(r=>`<tr><td class="l"><a class="fl" href="#seed" data-sscust="${esc(r.id)}">${esc(r.x.name)}</a><small>${esc([r.x.city,r.x.county].filter(Boolean).join(", "))}</small></td><td class="l">${esc(r.x.rep||"")}</td><td>${r.x.acres?n1(r.x.acres):""}</td><td class="l">${esc(r.x.competitor||"")}</td><td>${r.u?n1(r.u):""}</td><td>${r.net?usd(r.net):""}</td><td>${Math.abs(r.bal)>1?usd(r.bal):""}</td><td class="l">${r.cur.length?esc(SL[r.cur[0].stage]||""):(r.os.length?"Past customer":"Prospect")}</td></tr>`).join("")}</table></div>`},
+hybrids(){const O=ordersFor().filter(o=>o.stage!=="lost"),c=cfg(),reps=c.reps.map(r=>r.name);const H={};
+ for(const o of O)for(const l of o.lines||[]){const key=(l.crop||"other")+"|"+(l.product||"(no hybrid)").trim();const h=H[key]||(H[key]={crop:l.crop||"other",p:(l.product||"(no hybrid)").trim(),q:0,b:0,d:0,$:0,by:{}});const u=+l.units||0;
+  if(["prospect","quoted"].includes(o.stage))h.q+=u;else{h.b+=u;h.$+=u*(+l.price||0);h.by[o.rep||"?"]=(h.by[o.rep||"?"]||0)+u}}
+ for(const o of O)for(const d of o.deliveries||[]){const l=(o.lines||[]).find(x=>(x.product||"").trim()===(d.product||"").trim());const key=((l&&l.crop)||"other")+"|"+(d.product||"(no hybrid)").trim();if(H[key])H[key].d+=+d.units||0}
+ const rows=Object.values(H).sort((a,b)=>CROPS.findIndex(x=>x[0]===a.crop)-CROPS.findIndex(x=>x[0]===b.crop)||b.b-a.b);
+ if(!rows.length)return empty("Hybrids show here once orders have product lines.");
+ return `<div class="scroll"><table><tr><th class="l">Hybrid / variety</th><th class="l">Crop</th><th>Booked units</th><th>Quoted units</th><th>Delivered</th><th>Left to deliver</th><th>List $</th>${reps.map(r=>`<th>${esc(r)}</th>`).join("")}</tr>${rows.map(h=>`<tr><td class="l"><b>${esc(h.p)}</b></td><td class="l">${CL[h.crop]||""}</td><td>${n1(h.b)}</td><td>${h.q?n1(h.q):""}</td><td>${h.d?n1(h.d):""}</td><td>${h.b-h.d>0?n1(h.b-h.d):""}</td><td>${h.$?usd(h.$):""}</td>${reps.map(r=>`<td>${h.by[r]?n1(h.by[r]):""}</td>`).join("")}</tr>`).join("")}</table></div><p class="note">Corn units are 80,000 seeds; soybean units are 140,000 seeds.</p>`},
+reps(){const c=cfg(),s=season();const O=Object.entries(D.ord).map(([id,o])=>Object.assign({id},o)).filter(o=>(+o.season||s)===s&&o.stage!=="lost");
+ const rows=c.reps.map(r=>{const os=O.filter(o=>o.rep===r.name),k=os.map(o=>calc(o,c));const paidOut=(c.payouts||[]).filter(p=>p.rep===r.name&&(+p.season||s)===s).reduce((a,p)=>a+(+p.amount||0),0);
+  const earned=k.filter(x=>x.earned).reduce((a,x)=>a+x.comm,0),pend=k.filter(x=>!x.earned).reduce((a,x)=>a+x.comm,0);
+  return {r,cust:new Set(os.map(o=>o.customerId)).size,quotes:os.filter(o=>["prospect","quoted"].includes(o.stage)).length,uc:k.reduce((a,x)=>a+x.uc,0),us:k.reduce((a,x)=>a+x.us,0),net:os.reduce((a,o,i)=>a+(["booked","paid","delivered"].includes(o.stage)?k[i].net:0),0),col:k.reduce((a,x)=>a+x.paid,0),earned,pend,paidOut}});
+ const none=O.filter(o=>!o.rep);const totNet=rows.reduce((a,x)=>a+x.net,0),totComm=rows.reduce((a,x)=>a+x.earned+x.pend,0);
+ const dl=c.dealerRate!==""&&c.dealerRate!=null?`<p class="note" style="color:var(--ink)">Dealer commission from Beck's at ${esc(c.dealerRate)}%: <b>${usd(totNet*(+c.dealerRate)/100)}</b> on ${usd(totNet)} booked. After salespeople: <b>${usd(totNet*(+c.dealerRate)/100-totComm)}</b>.</p>`:`<p class="note">Enter the dealer commission rate under Setup to see what the dealership keeps.</p>`;
+ return `<div class="scroll"><table><tr><th class="l">Salesperson</th><th>Customers</th><th>Open quotes</th><th>Corn units</th><th>Bean units</th><th>Booked net</th><th>Collected</th><th>Commission earned</th><th>Pending</th><th>Paid out</th><th>Owed</th></tr>${rows.map(x=>`<tr><td class="l"><b>${esc(x.r.name)}</b><small>${x.r.rate!==""?(x.r.basis==="unit"?usd(+x.r.rate,2)+"/unit":x.r.rate+"% of net"):'<span class="ssflag">rate not set</span>'}</small></td><td>${x.cust||""}</td><td>${x.quotes||""}</td><td>${x.uc?n1(x.uc):""}</td><td>${x.us?n1(x.us):""}</td><td>${x.net?usd(x.net):""}</td><td>${x.col?usd(x.col):""}</td><td>${x.earned?usd(x.earned):""}</td><td>${x.pend?usd(x.pend):""}</td><td>${x.paidOut?usd(x.paidOut):""}</td><td>${x.earned-x.paidOut>0.5?"<b>"+usd(x.earned-x.paidOut)+"</b>":""}</td></tr>`).join("")}</table></div>
+ ${none.length?`<p class="note ssflag">${none.length} order${none.length>1?"s have":" has"} no salesperson. Open ${none.length>1?"them":"it"} on the Pipeline to assign one.</p>`:""}
+ <p class="note">Commission is earned once an order is paid in full. Rates are set under Setup.</p>
+ ${dl}
+ <div class="sect"><h2>Record a commission payment</h2><form class="addt" id="ssPay"><label style="display:block">Salesperson<select name="rep">${c.reps.map(r=>`<option>${esc(r.name)}</option>`).join("")}</select></label><label style="display:block">Date<input name="date" type="date" value="${today()}"></label><label style="display:block">Amount $<input name="amount" type="number" step="0.01" required></label><label style="display:block">Note<input name="note"></label><button type="submit">Add payment</button></form>
+ ${(c.payouts||[]).length?`<div class="scroll" style="margin-top:10px"><table><tr><th class="l">Date</th><th class="l">Salesperson</th><th>Amount</th><th class="l">Note</th><th></th></tr>${c.payouts.map((p,i)=>`<tr><td class="l">${md(p.date)}</td><td class="l">${esc(p.rep)}</td><td>${usd(+p.amount,2)}</td><td class="l">${esc(p.note||"")}</td><td><button type="button" class="x" data-sspayrm="${i}">Remove</button></td></tr>`).join("")}</table></div>`:""}</div>`},
+money(){const c=cfg();const O=ordersFor().filter(o=>["booked","paid","delivered","quoted"].includes(o.stage));const k=O.map(o=>calc(o,c));
+ const s=c.sched.filter(r=>r.by).sort((a,b)=>a.by.localeCompare(b.by));const next=tierAt(today(),c);
+ const atRisk=O.reduce((a,o,i)=>a+(k[i].bal>1&&!k[i].paidFull?(k[i].gross*next.pct/100):0),0);
+ const earned=O.reduce((a,o,i)=>a+k[i].gross*k[i].cash/100,0);
+ const head=figs([[usd(k.reduce((a,x)=>a+x.net,0)),"Net sales"],[usd(k.reduce((a,x)=>a+x.paid,0)),"Collected"],[usd(k.reduce((a,x)=>a+Math.max(0,x.bal),0)),"Balance due"],[usd(earned),"Cash discounts earned"],[next.by?usd(atRisk):"-",next.by?`More customers save if they pay by ${md(next.by)} (${next.pct}%)`:"No discount deadline left"]]);
+ const sched=`<div class="sect"><h2>Beck's cash discount deadlines</h2><div class="scroll"><table style="width:auto"><tr><th class="l">Pay by</th><th>Discount</th><th class="l">Source</th></tr>${s.map(r=>`<tr class="${r.by<today()?"done":""}"><td class="l">${md(r.by)}</td><td>${esc(r.pct)}%</td><td class="l">${esc(r.src||"")}</td></tr>`).join("")||`<tr><td class="l" colspan="3">None entered. Add them under Setup.</td></tr>`}</table></div></div>`;
+ if(!O.length)return head+empty("Booked orders and their payments show here.")+sched;
+ return head+`<div class="scroll" style="margin-top:14px"><table><tr><th class="l">Customer</th><th class="l">Salesperson</th><th class="l">Stage</th><th>List</th><th>Discounts</th><th>Net</th><th>Paid</th><th>Balance</th><th class="l">Paid in full</th></tr>${O.map((o,i)=>[o,k[i]]).sort((a,b)=>b[1].bal-a[1].bal).map(([o,x])=>`<tr><td class="l"><a class="fl" href="#seed" data-ssord="${esc(o.id)}">${esc(custName(o.customerId))}</a></td><td class="l">${esc(o.rep||"")}</td><td class="l">${SL[o.stage]||""}</td><td>${usd(x.gross)}</td><td>${x.vol+x.cash?(x.vol+x.cash)+"%":""}${+o.otherDisc?" + "+usd(+o.otherDisc):""}</td><td>${usd(x.net)}</td><td>${x.paid?usd(x.paid):""}</td><td>${x.bal>1?"<b>"+usd(x.bal)+"</b>":"Paid"}</td><td class="l">${x.paidFull?md(x.paidFull):""}</td></tr>`).join("")}</table></div>`+sched},
+issues(){const c=cfg();const L=Object.entries(D.iss).map(([id,x])=>Object.assign({id},x)).sort((a,b)=>(a.status==="done")-(b.status==="done")||String(b.created).localeCompare(String(a.created)));
+ const people=[...new Set(["Blake","Reed","Jordan","Collin",...c.reps.map(r=>r.name)])];
+ return `<p class="sub">Anything that doesn't add up: a missing order, a payment nobody logged, seed that went out without paperwork. Write it down here and close it once it's sorted.</p>
+ <form class="addt" id="ssIss"><label style="display:block;grid-column:span 2">What needs clearing up<input name="text" required></label><label style="display:block">Customer<select name="customerId"><option value="">(none)</option>${custOpts("")}</select></label><label style="display:block">Who's on it<select name="owner">${people.map(p=>`<option>${esc(p)}</option>`).join("")}</select></label><button type="submit">Add</button></form>
+ ${L.length?`<div class="scroll" style="margin-top:12px"><table><tr><th class="l">Opened</th><th class="l">Issue</th><th class="l">Customer</th><th class="l">Who</th><th></th><th></th></tr>${L.map(x=>`<tr class="${x.status==="done"?"done":""}"><td class="l">${md(x.created)}</td><td class="l" style="white-space:normal;min-width:16em">${esc(x.text)}</td><td class="l">${x.customerId?esc(custName(x.customerId)):""}</td><td class="l">${esc(x.owner||"")}</td><td><button type="button" class="x" data-ssissdone="${esc(x.id)}">${x.status==="done"?"Reopen":"Done"}</button></td><td><button type="button" class="x" data-ssissrm="${esc(x.id)}">Delete</button></td></tr>`).join("")}</table></div>`:empty("Nothing open.")}`},
+setup(){const c=cfg();
+ return `<div class="inputs">
+ <fieldset><legend>Season</legend><label>Selling season <input id="ssCfgSeason" type="number" value="${esc(c.season)}"></label><p class="note">The season new orders default to. A 2027 season is seed planted in spring 2027.</p></fieldset>
+ <fieldset><legend>Dealer compensation from Beck's</legend><label>Dealer commission % of net <input id="ssCfgDealer" type="number" step="0.1" value="${esc(c.dealerRate)}" placeholder="?"></label><p class="note">From the dealer agreement. Used to show what the dealership keeps after paying salespeople.</p></fieldset>
+ </div>
+ <div class="sect"><h2>Salespeople and commission</h2><div class="scroll"><table class="sslines" style="width:auto"><tr><th class="l">Name</th><th>Rate</th><th class="l">Paid on</th><th></th></tr>${c.reps.map((r,i)=>`<tr><td><input class="w" data-ssrep="${i}" data-k="name" value="${esc(r.name)}"></td><td><input type="number" step="0.01" data-ssrep="${i}" data-k="rate" value="${esc(r.rate)}" placeholder="?"></td><td><select data-ssrep="${i}" data-k="basis"><option value="pct"${r.basis!=="unit"?" selected":""}>% of net sales</option><option value="unit"${r.basis==="unit"?" selected":""}>$ per unit</option></select></td><td><button type="button" class="x" data-ssreprm="${i}">Remove</button></td></tr>`).join("")}</table></div><div class="row" style="margin-top:8px"><button type="button" class="ghost" id="ssRepAdd">Add salesperson</button></div></div>
+ <div class="sect"><h2>Cash discount deadlines</h2><p class="sub">Beck's sets these each season. Enter each pay-by date and its discount; orders paid in full by a date earn that rate.</p><div class="scroll"><table class="sslines" style="width:auto"><tr><th class="l">Pay by</th><th>Discount %</th><th class="l">Source</th><th></th></tr>${c.sched.map((r,i)=>`<tr><td><input type="date" data-sssch="${i}" data-k="by" value="${esc(r.by)}"></td><td><input type="number" step="0.5" data-sssch="${i}" data-k="pct" value="${esc(r.pct)}"></td><td><input class="w" data-sssch="${i}" data-k="src" value="${esc(r.src||"")}"></td><td><button type="button" class="x" data-ssschrm="${i}">Remove</button></td></tr>`).join("")}</table></div><div class="row" style="margin-top:8px"><button type="button" class="ghost" id="ssSchAdd">Add deadline</button></div></div>
+ <div class="sect"><h2>Import from Beck's</h2><p class="sub">Once we have the Beck's dealer login, export the order list as CSV and load it here. Columns it reads: customer, salesperson (or rep), season, crop, product (or hybrid), units, price, stage, phone, county. Each customer and season becomes one order.</p>
+ <div class="row"><input type="file" id="ssCsv" accept=".csv,text/csv" style="width:auto;font-size:14px"><span id="ssCsvMsg" class="ssnote"></span></div></div>`},
+guide(){return `<div class="ssinfo" style="max-width:78ch">
+ <p class="sub">What we know about running a Beck's dealership, and what to pull once we're in the account. Public information is thin, so items marked <span class="ph">ASK</span> come from the dealer agreement or the Beck's district sales manager.</p>
+ <h3>How the business works</h3><ul>
+ <li>Beck's Hybrids (Atlanta, IN) is family-owned and sells mostly through farmer-dealers, backed by Beck's own district sales managers and agronomists. Dealers aren't Beck's employees: they book orders, deliver seed and collect, and Beck's bills and sets prices.</li>
+ <li>Seed is sold in units: corn 80,000 seeds, soybeans 140,000 seeds. Wheat and cover crops sell by the bag.</li>
+ <li>Season runs: new prices and booking open late summer (Becknology Days, late August), early-pay deadlines run fall through spring, delivery Feb to April, then replant and returns, then the final statement and commission settle-up.</li>
+ <li>Beck's offers a replant guarantee: replacement seed for a failed stand, after an inspection.</li>
+ <li>Beck's gives customers FARMserver free, for field data. Worth asking if dealers see customer plots there.</li></ul>
+ <h3>Discounts customers get</h3><ul>
+ <li>Cash (early-pay) discount by pay-by date. 2027 seed: 15% if paid by Dec 15, 2026 (from the farm's own Beck's statement). For 2026 seed Beck's advertised 16% by Sept 15, 2025, its highest ever, stepping down to 6% through April 15, 2026.</li>
+ <li>Volume discounts by order size. <span class="ph">ASK</span> for the 2027 tiers.</li>
+ <li>Commitment Rewards: customers who sign a multi-year spend agreement earn points toward a rewards catalog (equipment, gift cards and the like). In 2025 Beck's valued 5 bonus points at $1,875, about $375 a point. Track who's signed and through what year.</li>
+ <li>Financing: Beck's offers seed financing through ag lenders (the farm used DLL/Rabo at 7% for 2026 seed).</li></ul>
+ <h3>How the dealer gets paid <span class="ph">ASK</span></h3><ul>
+ <li>Beck's doesn't publish dealer pay. Seed dealers are usually paid a commission on net sales after discounts, settled after the season, often with volume or growth bonuses and pay for warehousing and delivery.</li>
+ <li>Get from the dealer agreement: the commission rate and what it's paid on, bonus tiers, when it's paid, whether returns are charged back, and how the dealer's own seed counts.</li>
+ <li>Then set how Reed and the other salesman are paid (percent of net or dollars per unit) under Setup.</li></ul>
+ <h3>Pull these once we have the Beck's login</h3><ul>
+ <li>Customer list with contact info and assigned salesperson</li>
+ <li>Orders by customer and season: hybrid, units, list price, discounts</li>
+ <li>Invoices, payments and the cash discount each earned</li>
+ <li>Deliveries, returns and replant seed</li>
+ <li>Dealer commission statements, past three seasons</li>
+ <li>Commitment Rewards agreements and point balances</li>
+ <li>Volume tiers, price list and the discount calendar for 2027</li></ul>
+ <p class="note">The farm's own seed purchases are tracked under Assumptions and the Dec 15 cash due box, separate from dealer sales.</p></div>`}
+};
+function custOpts(sel){return Object.entries(D.cust).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"")).map(([id,x])=>`<option value="${esc(id)}"${id===sel?" selected":""}>${esc(x.name)}</option>`).join("")}
+
+/* ---------- editors ---------- */
+function openOrd(id){const o=id&&D.ord[id]?clone(D.ord[id]):{season:season(),stage:"quoted",rep:fRep!=="all"?fRep:"",customerId:"",lines:[{crop:"corn",product:"",units:"",price:""}],payments:[],deliveries:[],volPct:"",cashPct:"",otherDisc:"",returned:"",commitment:"",notes:"",created:today()};
+ edit={kind:"ord",id:id||nid(),d:o,isNew:!id};drawEdit()}
+function openCust(id,name){const x=id&&D.cust[id]?clone(D.cust[id]):{name:name||"",phone:"",email:"",city:"",county:"",acres:"",rep:fRep!=="all"?fRep:"",competitor:"",commitThru:"",notes:"",created:today()};edit={kind:"cust",id:id||nid(),d:x,isNew:!id};drawEdit()}
+function f(lbl,key,val,type,extra){return `<label>${lbl}<input data-f="${key}" ${type?`type="${type}"`:""} value="${esc(val??"")}" ${extra||""}></label>`}
+function drawEdit(){const c=cfg(),e=edit,o=e.d;let h="";
+ if(e.kind==="cust"){const os=Object.entries(D.ord).filter(([,x])=>x.customerId===e.id);
+  h=`<h2>${e.isNew?"New customer":esc(o.name)}</h2><div class="ssg">${f("Name","name",o.name)}${f("Phone","phone",o.phone,"tel")}${f("Email","email",o.email,"email")}${f("Town","city",o.city)}${f("County","county",o.county)}${f("Acres farmed","acres",o.acres,"number")}
+  <label>Salesperson<select data-f="rep"><option value="">(none)</option>${c.reps.map(r=>`<option${r.name===o.rep?" selected":""}>${esc(r.name)}</option>`).join("")}</select></label>${f("Other seed brands","competitor",o.competitor,"","placeholder=\"Pioneer, DeKalb…\"")}${f("Commitment Rewards through","commitThru",o.commitThru,"number","placeholder=\"year\"")}</div>
+  <label style="display:flex;flex-direction:column;align-items:stretch;margin-top:8px;font-size:13px;color:var(--mute)">Notes<textarea data-f="notes">${esc(o.notes)}</textarea></label>
+  ${os.length?`<h3 style="margin:14px 0 4px">Orders</h3><table>${os.map(([oid,x])=>{const k=calc(x,c);return `<tr><td class="l"><a class="fl" href="#seed" data-ssord="${esc(oid)}">${esc(x.season||"")} · ${SL[x.stage]||""}</a></td><td class="l">${esc(x.rep||"")}</td><td>${n1(k.units)} units</td><td>${usd(k.net)}</td></tr>`}).join("")}</table>`:""}`}
+ else{const k=calc(o,c);
+  h=`<h2>${e.isNew?"New quote or order":esc(custName(o.customerId))+" · "+esc(o.season)}</h2><div class="ssg">
+  <label>Customer<select data-f="customerId"><option value="">Pick a customer</option>${custOpts(o.customerId)}<option value="__new">+ New customer…</option></select></label>
+  <label>Salesperson<select data-f="rep"><option value="">(none)</option>${c.reps.map(r=>`<option${r.name===o.rep?" selected":""}>${esc(r.name)}</option>`).join("")}</select></label>
+  <label>Stage<select data-f="stage">${STAGES.map(([v,l])=>`<option value="${v}"${v===o.stage?" selected":""}>${l}</option>`).join("")}</select></label>
+  ${f("Season","season",o.season,"number")}${f("Quote date","created",o.created,"date")}${f("Booked date","booked",o.booked,"date")}</div>
+  <div id="ssNewCust" class="ssg" style="margin-top:8px" hidden><label>New customer name<input id="ssNewCustName"></label></div>
+  <h3 style="margin:14px 0 4px">Seed</h3><div class="scroll"><table class="sslines"><tr><th class="l">Crop</th><th class="l">Hybrid / variety</th><th>Units</th><th>List $/unit</th><th>Total</th><th></th></tr>${(o.lines||[]).map((l,i)=>`<tr><td><select data-li="${i}" data-lf="crop">${CROPS.map(([v,t])=>`<option value="${v}"${v===l.crop?" selected":""}>${t}</option>`).join("")}</select></td><td><input class="w" data-li="${i}" data-lf="product" value="${esc(l.product)}" placeholder="e.g. 6492TCV2P"></td><td><input type="number" step="1" data-li="${i}" data-lf="units" value="${esc(l.units)}"></td><td><input type="number" step="0.01" data-li="${i}" data-lf="price" value="${esc(l.price)}"></td><td data-lt="${i}">${usd((+l.units||0)*(+l.price||0))}</td><td><button type="button" class="x" data-lrm="${i}">×</button></td></tr>`).join("")}</table></div>
+  <div class="row" style="margin-top:6px"><button type="button" class="ghost" data-ladd="lines">Add hybrid</button></div>
+  <h3 style="margin:14px 0 4px">Discounts</h3><div class="ssg">${f("Volume discount %","volPct",o.volPct,"number","step=\"0.5\"")}${f("Cash discount % (blank = auto)","cashPct",o.cashPct,"number","step=\"0.5\" placeholder=\"auto\"")}${f("Other discounts $","otherDisc",o.otherDisc,"number","step=\"0.01\"")}${f("Commitment Rewards through","commitment",o.commitment,"number","placeholder=\"year\"")}</div>
+  <h3 style="margin:14px 0 4px">Payments</h3>${sub("payments",[["date","Date","date"],["amount","Amount $","number"],["method","Check / financing / note",""]])}
+  <h3 style="margin:14px 0 4px">Deliveries</h3>${sub("deliveries",[["date","Date","date"],["product","Hybrid",""],["units","Units","number"]])}
+  <div class="ssg" style="margin-top:8px">${f("Units returned","returned",o.returned,"number")}</div>
+  <label style="display:flex;flex-direction:column;align-items:stretch;margin-top:8px;font-size:13px;color:var(--mute)">Notes<textarea data-f="notes">${esc(o.notes)}</textarea></label>
+  <div id="ssSum">${sumHtml()}</div>`}
+ h+=`<div class="row" style="margin-top:14px"><button type="button" id="ssSave">Save</button><button type="button" class="ghost" id="ssCancel">Cancel</button>${e.isNew?"":`<button type="button" class="ghost" id="ssDel" style="margin-left:auto">Delete</button>`}</div>`;
+ $("ssView").innerHTML=`<div class="ssed" id="ssEd">${h}</div>`;window.scrollTo(0,$("p-seed").offsetTop)}
+function sumHtml(){const o=edit.d,k=calc(o);return figs([[usd(k.gross),"List"],[usd(k.net),"Net after discounts"],[usd(k.paid),"Paid"],[k.bal>1?usd(k.bal):"Paid","Balance"],[k.comm?usd(k.comm):"-",`Commission${o.rep?" ("+esc(o.rep)+")":""}`]])+
+ (k.flags.length?`<p class="note ssflag">${k.flags.map(esc).join(" · ")}</p>`:"")+
+ `<p class="note">Cash discount: ${k.paidFull?`${k.cash}%, paid in full ${md(k.paidFull)}`:(k.next.by&&k.bal>1?`paid in full by ${md(k.next.by)}, this order earns ${k.next.pct}% (${usd(k.gross*k.next.pct/100)} off)`:"none")}.</p>`}
+function updSum(){const el=$("ssSum");if(el&&edit&&edit.kind==="ord")el.innerHTML=sumHtml();document.querySelectorAll("#ssEd [data-lt]").forEach(td=>{const l=edit.d.lines[+td.dataset.lt];if(l)td.textContent=usd((+l.units||0)*(+l.price||0))})}
+function sub(list,cols){const L=edit.d[list]||[];return `<div class="scroll"><table class="sslines" style="width:auto">${L.length?`<tr>${cols.map(c=>`<th class="l">${c[1]}</th>`).join("")}<th></th></tr>`:""}${L.map((r,i)=>`<tr>${cols.map(([k,,t])=>`<td><input ${t?`type="${t}"`:'class="w"'} ${t==="number"?'step="0.01"':""} data-sl="${list}" data-si="${i}" data-sk="${k}" value="${esc(r[k]??"")}"></td>`).join("")}<td><button type="button" class="x" data-srm="${list}|${i}">×</button></td></tr>`).join("")}</table></div><div class="row" style="margin-top:6px"><button type="button" class="ghost" data-ladd="${list}">Add ${list==="payments"?"payment":"delivery"}</button></div>`}
+function closeEdit(){edit=null;pending=false;render()}
+async function saveEdit(){const e=edit,o=e.d;
+ if(e.kind==="cust"){if(!String(o.name||"").trim()){msg("Name the customer first");return}await put("cust",e.id,o);closeEdit();return}
+ if(o.customerId==="__new"){const nm=($("ssNewCustName")||{}).value||"";if(!nm.trim()){msg("Name the new customer");return}const cid=nid();await put("cust",cid,{name:nm.trim(),rep:o.rep||"",created:today()});o.customerId=cid}
+ if(!o.customerId){msg("Pick a customer");return}
+ o.lines=(o.lines||[]).filter(l=>l.product||+l.units);o.season=+o.season||season();
+ const k=calc(o);if(k.paidFull&&["quoted","booked","prospect"].includes(o.stage))o.stage="paid";if(k.units&&k.deliv>=k.units&&o.stage==="paid")o.stage="delivered";if(o.stage==="booked"&&!o.booked)o.booked=today();
+ await put("ord",e.id,o);closeEdit()}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async ev=>{const t=ev.target.closest("button,a");if(!t||!t.closest("#p-seed"))return;const ds=t.dataset;
+ if(ds.sstab){tab=ds.sstab;try{localStorage.setItem("jfag-ss-tab",tab)}catch(e){}edit=null;render();return}
+ if(ds.ssnew){ds.ssnew==="ord"?openOrd():openCust();return}
+ if(ds.ssord){ev.preventDefault();openOrd(ds.ssord);return}
+ if(ds.sscust){ev.preventDefault();openCust(ds.sscust);return}
+ if(t.id==="ssSave"){saveEdit();return}
+ if(t.id==="ssCancel"){closeEdit();return}
+ if(t.id==="ssDel"){if(t.dataset.sure){await del(edit.kind,edit.id);closeEdit()}else{t.dataset.sure="1";t.textContent="Click again to delete"}return}
+ if(ds.ladd){const L=edit.d[ds.ladd]=edit.d[ds.ladd]||[];const last=L[L.length-1]||{};L.push(ds.ladd==="lines"?{crop:last.crop||"corn",product:"",units:"",price:last.price||""}:ds.ladd==="payments"?{date:today(),amount:"",method:""}:{date:today(),product:"",units:""});drawEdit();return}
+ if(ds.lrm){edit.d.lines.splice(+ds.lrm,1);drawEdit();return}
+ if(ds.srm){const [l,i]=ds.srm.split("|");edit.d[l].splice(+i,1);drawEdit();return}
+ const c=cfg();
+ if(t.id==="ssRepAdd"){c.reps.push({name:"New salesperson",rate:"",basis:"pct"});await putCfg(c);render();return}
+ if(ds.ssreprm){c.reps.splice(+ds.ssreprm,1);await putCfg(c);render();return}
+ if(t.id==="ssSchAdd"){c.sched.push({by:"",pct:"",src:""});await putCfg(c);render();return}
+ if(ds.ssschrm){c.sched.splice(+ds.ssschrm,1);await putCfg(c);render();return}
+ if(ds.sspayrm){c.payouts.splice(+ds.sspayrm,1);await putCfg(c);render();return}
+ if(ds.ssissdone){const x=D.iss[ds.ssissdone];if(x){x.status=x.status==="done"?"open":"done";if(x.status==="done")x.closed=today();await put("iss",ds.ssissdone,x);render()}return}
+ if(ds.ssissrm){if(t.dataset.sure){await del("iss",ds.ssissrm);render()}else{t.dataset.sure="1";t.textContent="Sure?"}return}
+});
+document.addEventListener("input",ev=>{const t=ev.target;if(!t.closest||!t.closest("#ssEd"))return;const o=edit&&edit.d;if(!o)return;
+ if(t.dataset.f){o[t.dataset.f]=t.value;if(t.dataset.f==="customerId"){const nc=$("ssNewCust");if(nc)nc.hidden=t.value!=="__new"}}
+ else if(t.dataset.li!=null){o.lines[+t.dataset.li][t.dataset.lf]=t.value}
+ else if(t.dataset.sl){o[t.dataset.sl][+t.dataset.si][t.dataset.sk]=t.value}
+ updSum()});
+document.addEventListener("change",async ev=>{const t=ev.target;if(!t.closest||!t.closest("#p-seed"))return;
+ if(t.closest("#ssEd")){updSum();return}
+ if(t.id==="ssSeason"){fSeason=+t.value;render();return}
+ if(t.id==="ssRep"){fRep=t.value;render();return}
+ const c=cfg();
+ if(t.id==="ssCfgSeason"){c.season=+t.value||2027;fSeason=null;await putCfg(c);return}
+ if(t.id==="ssCfgDealer"){c.dealerRate=t.value;await putCfg(c);return}
+ if(t.dataset.ssrep!=null){const r=c.reps[+t.dataset.ssrep],old=r.name;r[t.dataset.k]=t.value;await putCfg(c);
+  if(t.dataset.k==="name"&&old&&old!==t.value){for(const [id,o] of Object.entries(D.ord))if(o.rep===old){o.rep=t.value;put("ord",id,o)}for(const [id,x] of Object.entries(D.cust))if(x.rep===old){x.rep=t.value;put("cust",id,x)}}return}
+ if(t.dataset.sssch!=null){c.sched[+t.dataset.sssch][t.dataset.k]=t.value;await putCfg(c);return}
+ if(t.id==="ssCsv"&&t.files[0]){importCsv(await t.files[0].text());t.value=""}
+});
+document.addEventListener("input",ev=>{if(ev.target.id==="ssQ"){fQ=ev.target.value;const p=ev.target.selectionStart;render();const q=$("ssQ");if(q){q.focus();try{q.setSelectionRange(p,p)}catch(e){}}}});
+document.addEventListener("submit",async ev=>{const fm=ev.target;if(!fm.closest("#p-seed"))return;ev.preventDefault();const v=Object.fromEntries(new FormData(fm));
+ if(fm.id==="ssIss"){await put("iss",nid(),{text:v.text,customerId:v.customerId||"",owner:v.owner,status:"open",created:today()});render()}
+ if(fm.id==="ssPay"){const c=cfg();c.payouts=c.payouts||[];c.payouts.push({rep:v.rep,date:v.date,amount:+v.amount,note:v.note,season:season()});await putCfg(c);render()}});
+
+/* ---------- CSV import ---------- */
+function parseCsv(t){const rows=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
+async function importCsv(text){const out=$("ssCsvMsg");const R=parseCsv(text);if(R.length<2){out.textContent="No rows found";return}
+ const H=R[0].map(h=>h.trim().toLowerCase());const col=(...ns)=>{for(const n of ns){const i=H.findIndex(h=>h===n||h.includes(n));if(i>=0)return i}return -1};
+ const ix={cust:col("customer","grower","account","name"),rep:col("salesperson","rep","sales"),season:col("season","year"),crop:col("crop"),prod:col("product","hybrid","variety"),units:col("units","qty","quantity"),price:col("price"),stage:col("stage","status"),phone:col("phone"),county:col("county")};
+ if(ix.cust<0){out.textContent="Needs a customer column";return}
+ const byName={};for(const [id,x] of Object.entries(D.cust))byName[(x.name||"").trim().toLowerCase()]=id;
+ const groups={};let nc=0;
+ for(const r of R.slice(1)){const g=k=>ix[k]>=0?(r[ix[k]]||"").trim():"";const nm=g("cust");if(!nm)continue;const key=nm.toLowerCase();
+  if(!byName[key]){const id=nid();byName[key]=id;await put("cust",id,{name:nm,phone:g("phone"),county:g("county"),rep:g("rep"),created:today()});nc++}
+  const s=+g("season")||season();const gk=key+"|"+s;const o=groups[gk]||(groups[gk]={season:s,customerId:byName[key],rep:g("rep"),stage:(g("stage")||"booked").toLowerCase(),lines:[],payments:[],deliveries:[],created:today(),notes:"Imported from Beck's CSV"});
+  if(!SL[o.stage])o.stage="booked";const cr=g("crop").toLowerCase();o.lines.push({crop:cr.startsWith("c")?"corn":cr.startsWith("s")?"soy":cr.startsWith("w")?"wheat":"other",product:g("prod"),units:(g("units")||"").replace(/[^0-9.\-]/g,""),price:(g("price")||"").replace(/[^0-9.\-]/g,"")})}
+ const reps=new Set(cfg().reps.map(r=>r.name)),c=cfg();let addRep=false;
+ for(const o of Object.values(groups)){await put("ord",nid(),o);if(o.rep&&!reps.has(o.rep)){c.reps.push({name:o.rep,rate:"",basis:"pct"});reps.add(o.rep);addRep=true}}
+ if(addRep)await putCfg(c);
+ out.textContent=`Loaded ${Object.keys(groups).length} orders and ${nc} new customers`;render()}
+
+/* ---------- data ---------- */
+window.SSR=render;
+(async()=>{try{db=await (window.claude&&window.claude.use?window.claude.use("db"):null)}catch(e){db=null}
+ if(!db){render();return}live=true;
+ const kick=()=>{if(edit)pending=true;else render()};
+ db.doc("seedsales/config").onSnapshot(s=>{if(s.exists)D.cfg=s.data();kick()},()=>{});
+ for(const [k,c] of Object.entries(COL))db.collection(c).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()});D[k]=m;kick()},()=>{});
+})();
+render();
+})();
 </script>
 
 </body></html>

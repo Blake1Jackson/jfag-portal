@@ -18,6 +18,10 @@ test('Profit Index runs on the portal shim', async () => {
   app.get('/api/me', (q, r) => r.json({ email: 't@x.com', name: 'Tester', role: 'owner', write: true, team: true }));
   app.get('/api/doc/*', (q, r) => r.json(docs[q.params[0]] ? { exists: true, ...docs[q.params[0]] } : { exists: false }));
   app.put('/api/doc/*', express.json({ limit: '8mb' }), (q, r) => { const u = new Date().toISOString() + Math.random(); docs[q.params[0]] = { data: q.body, updated_at: u }; r.json({ ok: true, updated_at: u }); });
+  const cols = {};
+  app.get('/api/col/:n', (q, r) => { const c = cols[q.params.n] || {}; r.json({ stamp: JSON.stringify(c), docs: Object.entries(c).map(([id, data]) => ({ id, data })) }); });
+  app.put('/api/col/:n/:id', express.json(), (q, r) => { (cols[q.params.n] = cols[q.params.n] || {})[q.params.id] = q.body; r.json({ ok: true }); });
+  app.delete('/api/col/:n/:id', (q, r) => { delete (cols[q.params.n] || {})[q.params.id]; r.json({ ok: true }); });
   app.post('/api/assets', multer().single('file'), (q, r) => { const id = '00000000-0000-4000-8000-' + String(Object.keys(files).length).padStart(12, '0'); files[id] = q.file.originalname; r.json({ id, sizeBytes: q.file.size, contentType: q.file.mimetype }); });
   app.delete('/api/assets/:id', (q, r) => { delete files[q.params.id]; r.json({ ok: true }); });
   const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}`;
@@ -43,6 +47,15 @@ test('Profit Index runs on the portal shim', async () => {
     assert.ok(opp, 'opportunity saved');
     assert.equal(opp.docs.length, 1);
     assert.equal(files[opp.docs[0].id], 'soil.txt');
+    const seen = await pg.evaluate(async () => {
+      const db = await window.claude.use('db'); const c = db.collection('seedsales_orders');
+      const got = []; c.onSnapshot(s => got.push(s.docs.map(d => d.id + ':' + d.data().stage).join(',')));
+      await c.doc('o1').set({ stage: 'booked' }); await new Promise(r => setTimeout(r, 300));
+      await c.doc('o1').delete(); await new Promise(r => setTimeout(r, 300));
+      return got;
+    });
+    assert.ok(seen.includes('o1:booked'), 'collection set seen: ' + JSON.stringify(seen));
+    assert.equal(seen.at(-1), '', 'delete seen');
     assert.deepEqual(errs, []);
   } finally { await b.close(); srv.close(); }
 });

@@ -179,7 +179,9 @@ app.get('/api/me', requireUser({ api: true }), (req, res) => {
   res.json({ email: u.email, name: u.name, role: u.role, write: can(u, 'write'), team: can(u, 'team') });
 });
 
-const DOC_PATH = /^(settings|market)\/[a-z0-9_-]{1,64}$/i;
+const DOC_PATH = /^(settings|market|seedsales)\/[a-z0-9_-]{1,64}$/i;
+const COLL = /^seedsales_[a-z]{1,32}$/;
+const DOC_ID = /^[A-Za-z0-9_-]{1,80}$/;
 app.get('/api/doc/*', requireUser({ api: true }), async (req, res) => {
   const p = req.params[0];
   if (!DOC_PATH.test(p)) return res.status(400).json({ error: 'bad_path' });
@@ -199,6 +201,31 @@ app.put('/api/doc/*', requireUser({ api: true }), express.json({ limit: '8mb' })
   // Keep a dated copy of the settings so a bad edit can be rolled back.
   if (p === 'settings/main') await audit(req.user.email, 'settings_saved', p);
   res.json({ ok: true, updated_at: row.updated_at });
+});
+
+// Collections: whole-collection reads, per-document set and delete.
+app.get('/api/col/:name', requireUser({ api: true }), async (req, res) => {
+  if (!COLL.test(req.params.name)) return res.status(400).json({ error: 'bad_path' });
+  const { data, error } = await admin.from('coll_docs').select('id, data, updated_at').eq('collection', req.params.name).limit(10000);
+  if (error) return res.status(500).json({ error: 'db' });
+  const stamp = data.length + ':' + data.reduce((m, d) => d.updated_at > m ? d.updated_at : m, '');
+  res.set('Cache-Control', 'no-store').json({ stamp, docs: data.map(d => ({ id: d.id, data: d.data })) });
+});
+app.put('/api/col/:name/:id', requireUser({ api: true }), express.json({ limit: '4mb' }), async (req, res) => {
+  if (!COLL.test(req.params.name) || !DOC_ID.test(req.params.id)) return res.status(400).json({ error: 'bad_path' });
+  if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
+  if (!req.body || typeof req.body !== 'object') return res.status(400).json({ error: 'bad_body' });
+  const { error } = await admin.from('coll_docs').upsert({ collection: req.params.name, id: req.params.id, data: req.body, updated_at: new Date().toISOString(), updated_by: req.user.email });
+  if (error) return res.status(500).json({ error: 'db' });
+  res.json({ ok: true });
+});
+app.delete('/api/col/:name/:id', requireUser({ api: true }), async (req, res) => {
+  if (!COLL.test(req.params.name) || !DOC_ID.test(req.params.id)) return res.status(400).json({ error: 'bad_path' });
+  if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
+  const { error } = await admin.from('coll_docs').delete().eq('collection', req.params.name).eq('id', req.params.id);
+  if (error) return res.status(500).json({ error: 'db' });
+  await audit(req.user.email, 'record_deleted', `${req.params.name}/${req.params.id}`);
+  res.json({ ok: true });
 });
 
 // ---------- files ----------
