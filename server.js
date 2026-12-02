@@ -188,53 +188,58 @@ app.get('/api/me', requireUser({ api: true }), (req, res) => {
   res.json({ email: u.email, name: u.name, role: u.role, write: can(u, 'write'), team: can(u, 'team') });
 });
 
-const DOC_PATH = /^(settings|market|seedsales)\/[a-z0-9_-]{1,64}$/i;
-const COLL = /^(seedsales_[a-z]{1,32}|uploads|imports|prices)$/;
-const DOC_ID = /^[A-Za-z0-9_-]{1,80}$/;
+// Shared records, addressed the way Profit Index pages address them:
+// doc("settings/main"), doc("uploads/u123"), collection("seedsales_orders").doc(id).
+const NAME = /^[a-z][a-z0-9_]{0,40}$/;
+const DOC_ID = /^[A-Za-z0-9_.-]{1,120}$/;
+function splitPath(p) {
+  const [c, id, extra] = String(p).split('/');
+  return extra === undefined && NAME.test(c || '') && DOC_ID.test(id || '') ? [c, id] : null;
+}
+// The scheduled price job may only write market prices.
+const serviceOk = (u, c) => !u.service || c === 'market';
+
 app.get('/api/doc/*', requireUser({ api: true }), async (req, res) => {
-  const p = req.params[0];
-  if (!DOC_PATH.test(p)) return res.status(400).json({ error: 'bad_path' });
-  const { data, error } = await admin.from('docs').select('data, updated_at, updated_by').eq('path', p).maybeSingle();
+  const k = splitPath(req.params[0]);
+  if (!k) return res.status(400).json({ error: 'bad_path' });
+  const { data, error } = await admin.from('coll_docs').select('data, updated_at').eq('collection', k[0]).eq('id', k[1]).maybeSingle();
   if (error) return res.status(500).json({ error: 'db' });
   res.set('Cache-Control', 'no-store').json(data ? { exists: true, ...data } : { exists: false });
 });
 
 app.put('/api/doc/*', requireUser({ api: true }), express.json({ limit: '8mb' }), async (req, res) => {
-  const p = req.params[0];
-  if (!DOC_PATH.test(p)) return res.status(400).json({ error: 'bad_path' });
-  if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
-  if (!req.body || typeof req.body !== 'object') return res.status(400).json({ error: 'bad_body' });
-  const row = { path: p, data: req.body, updated_at: new Date().toISOString(), updated_by: req.user.email };
-  const { error } = await admin.from('docs').upsert(row);
+  const k = splitPath(req.params[0]);
+  if (!k) return res.status(400).json({ error: 'bad_path' });
+  if (!can(req.user, 'write') || !serviceOk(req.user, k[0])) return res.status(403).json({ error: 'not_granted' });
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return res.status(400).json({ error: 'bad_body' });
+  const row = { collection: k[0], id: k[1], data: req.body, updated_at: new Date().toISOString(), updated_by: req.user.email };
+  const { error } = await admin.from('coll_docs').upsert(row);
   if (error) return res.status(500).json({ error: 'db' });
-  // Keep a dated copy of the settings so a bad edit can be rolled back.
-  if (p === 'settings/main') await audit(req.user.email, 'settings_saved', p);
   res.json({ ok: true, updated_at: row.updated_at });
 });
 
-// Collections: whole-collection reads, per-document set and delete.
+app.delete('/api/doc/*', requireUser({ api: true }), async (req, res) => {
+  const k = splitPath(req.params[0]);
+  if (!k) return res.status(400).json({ error: 'bad_path' });
+  if (!can(req.user, 'write') || !serviceOk(req.user, k[0])) return res.status(403).json({ error: 'not_granted' });
+  const { error } = await admin.from('coll_docs').delete().eq('collection', k[0]).eq('id', k[1]);
+  if (error) return res.status(500).json({ error: 'db' });
+  await audit(req.user.email, 'record_deleted', k.join('/'));
+  res.json({ ok: true });
+});
+
+// Whole collection. Pass ?stamp= from the last read to get {same:true} when nothing changed.
 app.get('/api/col/:name', requireUser({ api: true }), async (req, res) => {
-  if (!COLL.test(req.params.name)) return res.status(400).json({ error: 'bad_path' });
-  const { data, error } = await admin.from('coll_docs').select('id, data, updated_at').eq('collection', req.params.name).limit(10000);
+  const c = req.params.name;
+  if (!NAME.test(c)) return res.status(400).json({ error: 'bad_path' });
+  res.set('Cache-Control', 'no-store');
+  const head = await admin.from('coll_docs').select('updated_at', { count: 'exact' }).eq('collection', c).order('updated_at', { ascending: false }).limit(1);
+  if (head.error) return res.status(500).json({ error: 'db' });
+  const stamp = `${head.count || 0}:${head.data?.[0]?.updated_at || ''}`;
+  if (req.query.stamp === stamp) return res.json({ same: true, stamp });
+  const { data, error } = await admin.from('coll_docs').select('id, data').eq('collection', c).limit(20000);
   if (error) return res.status(500).json({ error: 'db' });
-  const stamp = data.length + ':' + data.reduce((m, d) => d.updated_at > m ? d.updated_at : m, '');
-  res.set('Cache-Control', 'no-store').json({ stamp, docs: data.map(d => ({ id: d.id, data: d.data })) });
-});
-app.put('/api/col/:name/:id', requireUser({ api: true }), express.json({ limit: '4mb' }), async (req, res) => {
-  if (!COLL.test(req.params.name) || !DOC_ID.test(req.params.id)) return res.status(400).json({ error: 'bad_path' });
-  if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
-  if (!req.body || typeof req.body !== 'object') return res.status(400).json({ error: 'bad_body' });
-  const { error } = await admin.from('coll_docs').upsert({ collection: req.params.name, id: req.params.id, data: req.body, updated_at: new Date().toISOString(), updated_by: req.user.email });
-  if (error) return res.status(500).json({ error: 'db' });
-  res.json({ ok: true });
-});
-app.delete('/api/col/:name/:id', requireUser({ api: true }), async (req, res) => {
-  if (!COLL.test(req.params.name) || !DOC_ID.test(req.params.id)) return res.status(400).json({ error: 'bad_path' });
-  if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
-  const { error } = await admin.from('coll_docs').delete().eq('collection', req.params.name).eq('id', req.params.id);
-  if (error) return res.status(500).json({ error: 'db' });
-  await audit(req.user.email, 'record_deleted', `${req.params.name}/${req.params.id}`);
-  res.json({ ok: true });
+  res.json({ stamp, docs: data });
 });
 
 // ---------- files ----------

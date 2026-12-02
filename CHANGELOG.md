@@ -15,7 +15,7 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 - About 500 table inputs (Fields, 2027 plan, Add data prices, today's bids) had no name for screen readers; a small script now labels each from its row and column.
 
 **Fixed in the portal**
-- Add data page (v62) would not save in the portal: its `uploads`, `imports` and `prices` records were refused. Server and shim now support them, plus `claude.use("user")`.
+- Add data page support (`uploads`, `imports`, `prices`, `claude.use("user")`) came from the inventory thread's generic record store, merged into this branch. This branch keeps that store and adds the fixes below.
 - Database errors on contract, team and file changes were ignored and the page acted as if it saved. They now show a "Not saved" page.
 - Any error inside a page handler would hang the request and could crash the server (Express 4 doesn't catch async errors). All routes now pass errors to the error page.
 - The sign-in callback put `?next=` into a script without escaping it, so a crafted link could run script. Escaped.
@@ -23,7 +23,7 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 - Removing an opportunity file through the Profit Index didn't check that the person could see that file. It does now, and only opportunity files can be removed that way.
 - Sign-in routes no longer error before Supabase is configured.
 - "Find a field" box has a label.
-- New `test/server.test.js`: signed-out pages redirect, APIs return 401, source/config/data files are not served, callback escaping. `test/shim.test.js` now also covers the Add data price save.
+- New `test/server.test.js`: signed-out pages redirect, APIs return 401, source/config/data files are not served, callback escaping. `test/shim.test.js` (from main) covers the Add data upload record.
 
 **Still to deploy / open**
 - Portal is not live: waiting on the domain (Cloudflare), Supabase Pro, Render "Jackson Family Ag" workspace and Resend sign-ups. Then set the env vars listed in README.
