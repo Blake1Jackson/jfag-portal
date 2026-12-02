@@ -107,7 +107,7 @@
     const m = await meP;
     const bar = document.createElement('div');
     bar.id = 'portalBar';
-    bar.innerHTML = '<a class="b" href="/">Jackson Family Ag</a><a href="/documents">Documents</a>' + (m && m.team ? '<a href="/team">Team</a>' : '') +
+    bar.innerHTML = '<a class="b" href="/">Jackson Family Ag</a><a href="/plan">Crop plan</a><a href="/grain">Contracts</a><a href="/bins">Bins</a><a href="/documents">Documents</a>' + (m && m.team ? '<a href="/team">Team</a>' : '') +
       '<span class="sp"></span><span class="w"></span><form method="post" action="/auth/logout"><button>Sign out</button></form>';
     if (m) bar.querySelector('.w').textContent = m.name || m.email;
     document.body.prepend(bar);

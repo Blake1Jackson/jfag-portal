@@ -2,6 +2,19 @@
 
 Newest first. Each entry says what changed, how it was checked, and what is still open, so the next session can pick up here.
 
+## 2026-12-02 · Crop plan, grain contracts, bins (replacing Harvest Profit)
+
+**Added**
+- `/plan`: per-field plans by year, corn, soybeans, wheat and cover crops on separate tables. Hybrids with acres and seeding rate; fertilizer and chemical with rate, unit, passes and price; expected yield; input $/ac. Prices typed here write to the shared `prices` records, the same ones the Profit Index's Add data page uses. "Load 2026 from John Deere records" seeds 84 field-crop plans (corn 3,403.3 ac, soybeans 3,359.5 ac, wheat 1,019.8 ac, cover 1,075.1 ac) from the seeding, application and harvest records. "Copy 2026 into 2027" starts next year's plan.
+- `/grain`: contracts with buyer (CGB and Valero suggested), type, delivery month, bushels, futures, basis, price; summary per crop of contracted, average price, delivered, left to deliver, in bins and unsold in bins.
+- `/bins`: bins with capacity; grain in and out with harvest, hauled against a contract (counts as delivered), transfers between bins, counts and shrink.
+- `farm.js` holds these routes; `test/farm.test.js` drives them in a browser against an in-memory store and checks the cost math.
+
+**Open**
+- Bin list and capacities, opening bin counts and existing contracts must come from the farm.
+- 2026 expected yield is set to the actual 2026 yield from the yield monitor. Several 2026 records are slivers (e.g. Aldredge East corn 0.8 ac) to clean up with Jordan.
+- The Profit Index doesn't read these records yet; the marketing thread has the record shapes (README).
+
 ## 2026-12-02 · QA pass (portal + Profit Index v62/v63)
 
 **Checked**

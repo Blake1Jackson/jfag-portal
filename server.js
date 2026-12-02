@@ -10,6 +10,7 @@ import multer from 'multer';
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { ROOT, ROLES, FIELDS, FILE_KINDS, esc, page, normEmail, isEmail } from './lib.js';
+import { register as registerFarm } from './farm.js';
 
 const env = k => process.env[k] || '';
 const SUPABASE_URL = env('SUPABASE_URL');
@@ -464,6 +465,16 @@ for (const [action, active] of [['remove', false], ['restore', true]]) {
     res.redirect('/team');
   });
 }
+
+// ---------- crop plans, grain contracts, bins (farm.js) ----------
+// They live in the same record store as the Profit Index, so its pages can read them.
+const store = {
+  async list(c) { const { data, error } = await admin.from('coll_docs').select('id, data').eq('collection', c).limit(20000); if (error) throw new Error(error.message); return data; },
+  async get(c, id) { const { data, error } = await admin.from('coll_docs').select('data').eq('collection', c).eq('id', id).maybeSingle(); if (error) throw new Error(error.message); return data?.data ?? null; },
+  async put(c, id, data, user) { const { error } = await admin.from('coll_docs').upsert({ collection: c, id, data, updated_at: new Date().toISOString(), updated_by: user?.email || null }); if (error) throw new Error(error.message); },
+  async del(c, id) { const { error } = await admin.from('coll_docs').delete().eq('collection', c).eq('id', id); if (error) throw new Error(error.message); },
+};
+registerFarm(app, { store, requireUser, can, audit });
 
 app.use((err, req, res, next) => {
   console.error(err);
