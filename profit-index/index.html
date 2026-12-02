@@ -7,6 +7,9 @@
 
 
 
+
+
+
 <title>JFAG Profit Index</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,6 +126,19 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
 <style>/* side menu: logo stays, page links scroll under it (desktop) */
 @media(min-width:761px){.side{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.side>*{flex-shrink:0}.side a.brand{position:sticky;top:-18px;z-index:2;background:var(--panel);margin:-18px -10px 4px;padding:20px 24px 14px;border-bottom:1px solid var(--rule)}}
 </style>
+<style>/* side menu folders */
+.side .nf{display:flex;flex-direction:column;gap:2px}
+.side .nfh{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;color:var(--mute);border:0;border-radius:6px;padding:10px 12px;min-height:40px;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:left;cursor:pointer;margin-top:4px}
+.side .nfh::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.side .nf.open .nfh::after{transform:rotate(45deg)}
+.side .nfh:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);opacity:1}
+.side .nf.has .nfh{color:var(--ink)}
+.side .nfi{display:none;flex-direction:column;gap:2px}.side .nf.open .nfi{display:flex}
+.side .nfi a{padding-left:20px}
+.side .nsep{height:1px;background:var(--rule);margin:8px 6px}
+@media(prefers-reduced-motion:reduce){.side .nfh::after{transition:none}}
+@media(max-width:760px){.side .nf,.side .nf .nfi,.side .nf.open .nfi{display:contents}.side .nfh,.side .nsep{display:none}.side .nfi a{padding-left:12px}}
+</style>
 <nav class="side" aria-label="Pages">
   <a class="brand" href="#dashboard" aria-label="Dashboard"><svg class="logo" viewBox="0 0 200 214" role="img" aria-label="Jackson Family Ag, Mt. Vernon, IN" xmlns="http://www.w3.org/2000/svg">
  <g fill="currentColor">
@@ -138,17 +154,12 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
  <text x="197" y="210" text-anchor="end" style="fill:#e3120b;font:400 42px 'Kaushan Script',cursive;stroke:none" transform="rotate(-8 172 196)">AG</text>
 </svg><span>Profit Index</span></a>
   <a href="#dashboard" data-p="dashboard">Dashboard</a>
-  <a href="#markets" data-p="markets">Markets</a>
-  <a href="#triggers" data-p="triggers">Triggers &amp; targets</a>
-  <a href="#fields" data-p="fields">Fields</a>
-  <a href="#map" data-p="map">Field map</a>
-  <a href="#varieties" data-p="varieties">Varieties</a>
-  <a href="#trends" data-p="trends">Yield trends</a>
-  <a href="#weather" data-p="weather">Weather</a>
-  <a href="#plan" data-p="plan">2027 plan</a>
-  <a href="#rent" data-p="rent">Rent or drop</a>
-  <a href="#opps" data-p="opps">New opportunities</a>
-  <a href="#assumptions" data-p="assumptions">Assumptions</a>
+  <div class="nf" data-nf="fields"><button type="button" class="nfh" aria-expanded="false">Fields</button><div class="nfi"><a href="#fields" data-p="fields">Fields</a><a href="#map" data-p="map">Field map</a><a href="#trends" data-p="trends">Yield trends</a></div></div>
+  <div class="nf" data-nf="agro"><button type="button" class="nfh" aria-expanded="false">Agronomy</button><div class="nfi"><a href="#varieties" data-p="varieties">Hybrids</a><a href="#fert" data-p="fert">Fertilizer</a><a href="#weather" data-p="weather">Weather</a></div></div>
+  <div class="nf" data-nf="money"><button type="button" class="nfh" aria-expanded="false">Money</button><div class="nfi"><a href="#rent" data-p="rent">Rent or drop</a><a href="#assumptions" data-p="assumptions">Costs &amp; assumptions</a></div></div>
+  <div class="nf" data-nf="mkt"><button type="button" class="nfh" aria-expanded="false">Marketing</button><div class="nfi"><a href="#markets" data-p="markets">Markets</a><a href="#triggers" data-p="triggers">Triggers &amp; targets</a></div></div>
+  <div class="nf" data-nf="plan"><button type="button" class="nfh" aria-expanded="false">Planning</button><div class="nfi"><a href="#plan" data-p="plan">2027 plan</a><a href="#opps" data-p="opps">New opportunities</a></div></div>
+  <div class="nsep"></div>
   <a href="#seed" data-p="seed">Seed sales</a>
   <a href="#add" data-p="add">Add data</a>
 </nav>
@@ -318,8 +329,8 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
 <datalist id="fieldList"></datalist>
 <section class="page" id="p-field" hidden><div id="fieldPage"></div></section>
 <section class="page" id="p-varieties" hidden>
-  <span class="tab">Varieties</span>
-  <h1>Hybrid and variety comparison</h1>
+  <span class="tab">Hybrids</span>
+  <h1>Hybrid comparison</h1>
   <p class="sub">Every variety the planter and yield monitor logged by field, 2019 to 2026. "vs farm avg" compares each one with the farm average in the same years it was planted, so a dry year doesn't count against it.</p>
   <div class="row" style="margin:10px 0 6px">
     <label style="padding:0">Crop <select id="vCrop"><option value="c">Corn</option><option value="s">Soybeans</option></select></label>
@@ -328,12 +339,25 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
     <label style="padding:0">Rank by <select id="vSort"><option value="idx">Bu/ac above farm avg</option><option value="y">Avg bu/ac</option><option value="ac">Acres</option><option value="n">Fields</option></select></label>
     <label style="padding:0">Find <input type="search" id="vSearch" class="srch" placeholder="Variety number" autocomplete="off"></label>
   </div>
+  <div class="row" style="margin:6px 0 8px;gap:6px" id="vView"><button type="button" data-vview="table" class="on" style="min-height:34px;padding:4px 14px">Table</button><button type="button" data-vview="graph" style="min-height:34px;padding:4px 14px;background:transparent;color:var(--ink);border:1px solid var(--rule)">Graph</button></div>
   <div id="vChart"></div>
   <div class="scroll"><table id="vTbl"></table></div>
   <p class="note" id="vNote"></p>
-  <div class="sect"><h2>Head to head</h2><p class="sub">Pick two varieties. This compares them only where both were planted in the same field in the same year (5+ acres each), which is the fairest test.</p>
+  <div class="sect"><h2>Head to head</h2><p class="sub">Pick two. The B list shows only the same crop, with ★ hybrids grown in the same field and year as A at the top. You always get where each was planted, how much, and how it did against the farm average every year; the side-by-side table only fills in when they shared a field.</p>
    <div class="row" style="margin:8px 0"><label style="padding:0">A <select id="vA"></select></label><label style="padding:0">B <select id="vB"></select></label></div>
    <div id="vH2H"></div></div>
+</section>
+<section class="page" id="p-fert" hidden>
+  <span class="tab">Fertilizer</span>
+  <h1>Fertilizer, field by field</h1>
+  <p class="sub">Every fertilizer pass the John Deere monitors logged (UAN, starter, 7-24-6-4, ATS, KTS, boron, stabilizers and biologicals), lined up with each field's yield, plus what QuickBooks says was spent.</p>
+  <div class="row" style="margin:10px 0 6px">
+    <label style="padding:0">Year <select id="fYear"></select></label>
+    <label style="padding:0">Crop <select id="fCrop"><option value="c">Corn</option><option value="s">Soybeans</option></select></label>
+    <label style="padding:0">Sort <select id="fSort"><option value="d">Yield vs farm</option><option value="y">Yield</option><option value="N">Nitrogen</option><option value="cost">Cost per acre</option><option value="name">Field name</option></select></label>
+    <label style="padding:0">Find <input id="fSearch" type="search" placeholder="Field" style="width:10em;text-align:left"></label>
+  </div>
+  <div id="fertView"></div>
 </section>
 <section class="page" id="p-trends" hidden>
   <span class="tab">Yield trends</span>
@@ -647,6 +671,7 @@ function render(){
  try{if(curField)renderField(C,rows)}catch(e){console.error(e)}
  try{renderVar()}catch(e){console.error(e)}
  try{renderTrends()}catch(e){console.error(e)}
+ try{renderFert()}catch(e){console.error(e)}
  try{renderWeather()}catch(e){console.error(e)}
  try{renderAdd()}catch(e){console.error(e)}
  try{renderPlan()}catch(e){console.error(e)}
@@ -939,7 +964,7 @@ function cropChart(f,c){const fy=Object.assign({},f.y);if(f.ov26)fy["2026"]=Obje
  yrs.forEach((yr,j)=>{const cx=ml+bw*j+bw/2,av=MAP.avg[yr+c],v=fy[yr]&&fy[yr][c];
   g+=`<text x="${cx}" y="${H-16}" text-anchor="middle">${yr}</text>`;
   if(v){const y=v[0];
-   g+=`<rect x="${cx-w-3}" y="${Y(y)}" width="${w}" height="${Y(0)-Y(y)}" fill="${col}"><title>${yr} this field: ${y.toFixed(1)} bu/ac on ${fa(v[1])} ac</title></rect><text x="${cx-w/2-3}" y="${Y(y)-5}" text-anchor="middle" style="fill:${col};font-weight:700;font-size:${lf}px;stroke-width:3px">${y.toFixed(dg)}</text>`;
+   g+=`<rect x="${cx-w-3}" y="${Y(y)}" width="${w}" height="${Y(0)-Y(y)}" fill="${col}" data-snap="${esc(f.n)}|${yr}|${c}" style="cursor:pointer"><title>Click for the ${yr} snapshot · ${yr} this field: ${y.toFixed(1)} bu/ac on ${fa(v[1])} ac</title></rect><text x="${cx-w/2-3}" y="${Y(y)-5}" text-anchor="middle" style="fill:${col};font-weight:700;font-size:${lf}px;stroke-width:3px">${y.toFixed(dg)}</text>`;
    const sc=src[yr+c];if(sc){const tag=(sc.s.includes("FieldView")?(sc.s.includes("John Deere")?"JD+FV":"FV"):"JD")+(sc.comb?"*":"");g+=`<text x="${cx}" y="${H-0.5}" text-anchor="middle" style="font-size:10px">${tag}</text>`}
    g+=`<rect x="${cx+3}" y="${Y(av)}" width="${w}" height="${Y(0)-Y(av)}" fill="${far}"><title>${yr} farm average: ${av.toFixed(1)} bu/ac</title></rect><text x="${cx+w/2+3}" y="${Y(av)-5}" text-anchor="middle" style="font-size:${lf}px;stroke-width:3px">${av.toFixed(dg)}</text>`;
   }else{const other=fy[yr]&&Object.keys(fy[yr]).find(k=>k!==c);const FH=fhFor(f.n);const sd=FH&&FH.seed&&FH.seed[yr]||[];
@@ -1057,7 +1082,7 @@ function renderField(C,rows){
  <div class="row"><span class="tag ${f.e==="sa"?"s":"c"}">${f.e==="sa"?"Starvation Acres":"Jackson Family Ag"}</span><span class="miss">${esc(f.f)} farm · ${esc(f.co)} County, ${esc(f.st)} · ${f.ac.toFixed(1)} ac</span>
   <a class="note" style="margin:0" href="#map" data-mapfield="${esc(f.n)}">Field Map</a></div>
  ${hdr}
- <div class="fdgrid"><div><h2>Yield history</h2><p class="sub">Each year this field was farmed, its yield sits next to the farm average for the same crop. "Corn year" or "bean year" means the other crop was grown here that year. Under each year: JD = John Deere Ops Center, FV = Climate FieldView.</p>${yieldChart(f)}</div>
+ <div class="fdgrid"><div><h2>Yield history</h2><p class="sub">Each year this field was farmed, its yield sits next to the farm average for the same crop. "Corn year" or "bean year" means the other crop was grown here that year. Under each year: JD = John Deere Ops Center, FV = Climate FieldView. Click any bar for that year's full snapshot.</p>${yieldChart(f)}</div>
  <div>
   <div class="panel"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><b>Crop Split (Harvested)</b><label style="gap:8px">Year ${yrSel}</label></div>${econ}
   ${fdYear==="2026"?`<div class="fdedit"><label>Rent $ <input data-f="${esc(f.n)}" data-k="rent" type="number" value="${esc(o.rent??"")}" placeholder="${rentFor(null,f.n)}"></label><span class="note" style="margin:0">${o.rent!=null&&o.rent!==""?"Your entry. Clear it to use the lease.":leaseRent(f.n)!=null?"From the lease records.":"Farm average (no lease matched)."}</span></div>`:""}</div></div></div>
@@ -1080,7 +1105,7 @@ document.addEventListener("dblclick",e=>{const t=e.target.closest&&e.target.clos
 
 
 // ---- Varieties tab
-let VAR=null,vOpen=null;
+let VAR=null,vOpen=null,vMode="table";
 const vNorm=v=>String(v||"").toUpperCase().replace(/^BECKS?'?S?\s+/,"").replace(/\s*\(\d+\)\s*$/,"").replace(/\s+/g," ").trim();
 function varRows(){if(VAR)return VAR;VAR=[];let F=null;try{F=FIELD_HISTORY}catch(e){return VAR}
  for(const n in F){const vy=F[n].vy||{};for(const yr in vy)for(const r of vy[yr]||[]){const c=/^corn/i.test(r[0]||"")?"c":/^soy/i.test(r[0]||"")?"s":null;const v=vNorm(r[1]),ac=+r[2],y=+r[3];
@@ -1094,7 +1119,21 @@ function renderVar(){const T=$("vTbl");if(!T||$("p-varieties").hidden)return;
  const all=varStats(c,yset);let L=all.filter(o=>o.ac>=min&&(!q||o.v.includes(q)));
  const key={idx:o=>o.idx,y:o=>o.y,ac:o=>o.ac,n:o=>o.fl.size}[sk];L.sort((a,b)=>key(b)-key(a));
  const col=c==="c"?"var(--red)":"var(--slate)";
- $("vChart").innerHTML="";
+
+ if(vMode==="graph"){const W=760,H=430,ml=54,mr=24,mt=34,mb=48,iw=W-ml-mr,ih=H-mt-mb;
+  const G=L.filter(o=>o.ac>0);if(!G.length){$("vChart").innerHTML=`<p class="note">No hybrids match.</p>`}else{
+  const lx=v=>Math.log10(Math.max(1,v)),xs=G.map(o=>lx(o.ac)),x0=Math.floor(Math.min(...xs)*10)/10-0.05,x1=Math.max(...xs)+0.08;
+  const ds=G.map(o=>o.d),d0=Math.min(-10,...ds)*1.15,d1=Math.max(10,...ds)*1.15;
+  const X=v=>ml+(lx(v)-x0)/(x1-x0)*iw,Y=v=>mt+(d1-v)/(d1-d0)*ih;const med=G.map(o=>o.ac).sort((a,b)=>a-b)[Math.floor(G.length/2)];
+  let g=`<rect x="${X(med)}" y="${mt}" width="${ml+iw-X(med)}" height="${Y(0)-mt}" fill="var(--good)" fill-opacity=".07"/>`;
+  const step=[2,5,10,20,25,50].find(s=>(d1-d0)/s<=8)||100;for(let v=Math.ceil(d0/step)*step;v<=d1;v+=step)g+=`<line x1="${ml}" x2="${ml+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?"var(--ink)":"var(--rule)"}" stroke-width="${v===0?1.5:1}"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end">${v>0?"+":""}${v}</text>`;
+  for(const v of [1,5,10,25,50,100,250,500,1000,2500,5000])if(lx(v)>=x0&&lx(v)<=x1)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${mt}" y2="${mt+ih}" stroke="var(--rule)" stroke-dasharray="2 4"/><text x="${X(v)}" y="${mt+ih+18}" text-anchor="middle">${v.toLocaleString()}</text>`;
+  g+=`<text x="${ml+iw/2}" y="${H-6}" text-anchor="middle">Acres planted (more acres = more trustworthy)</text><text transform="translate(14 ${mt+ih/2}) rotate(-90)" text-anchor="middle">bu/ac vs farm average</text>`;
+  g+=`<text x="${ml+iw-6}" y="${mt+14}" text-anchor="end" style="font-weight:600;fill:var(--good)">Proven winners</text><text x="${ml+6}" y="${mt+14}" style="font-weight:600">Promising, few acres</text><text x="${ml+iw-6}" y="${mt+ih-8}" text-anchor="end" style="font-weight:600;fill:var(--red)">Proven, below average</text>`;
+  const lab=new Set(G.slice().sort((a,b)=>b.ac-a.ac).slice(0,10).map(o=>o.v).concat(G.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,4).map(o=>o.v)));
+  g+=G.map(o=>{const r=Math.max(4,Math.min(13,3+o.yrs.size*2.2));return `<g data-vpick="${esc(o.v)}" style="cursor:pointer"><circle cx="${X(o.ac)}" cy="${Y(o.d)}" r="${r}" fill="${o.d>=0?col:"color-mix(in srgb,"+col+" 45%,var(--mute))"}" fill-opacity=".72" stroke="var(--bg)" stroke-width="1"><title>${esc(o.v)}: ${o.y.toFixed(1)} bu/ac, ${o.d>=0?"+":"−"}${Math.abs(o.d).toFixed(1)} vs farm, ${Math.round(o.ac).toLocaleString()} ac, ${o.fl.size} fields, ${o.yrs.size} yr. Click to see it in the table.</title></circle>${lab.has(o.v)?(X(o.ac)>ml+iw-110?`<text x="${X(o.ac)-r-3}" y="${Y(o.d)+4}" text-anchor="end" style="font-size:12px;fill:var(--ink)">${esc(o.v)}</text>`:`<text x="${X(o.ac)+r+3}" y="${Y(o.d)+4}" style="font-size:12px;fill:var(--ink)">${esc(o.v)}</text>`):""}</g>`}).join("");
+  $("vChart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Hybrids: yield vs farm average against acres planted">${g}</svg><p class="note" style="margin:4px 0 10px">Each dot is a hybrid. Up = beat the farm average in the years it was planted; right = more acres behind that number. Bigger dot = more years. Shaded corner = above average on more than the typical acreage. Click a dot to open it in the table.</p>`}
+ }else $("vChart").innerHTML="";
  const dd=(y,f)=>{const d=y-f;return `<small class="${d>=0?"up":"dn"}" style="font-weight:600">${d>=0?"+":"−"}${Math.abs(d).toFixed(1)}</small>`};
  const YS=[...new Set(L.flatMap(o=>[...o.yrs]))].sort();
  const yr1=(o,yr)=>{const rs=o.rows.filter(r=>r.yr===yr);if(!rs.length)return null;const a=rs.reduce((s,r)=>s+r.ac,0);return {y:rs.reduce((s,r)=>s+r.y*r.ac,0)/a,ac:a}};
@@ -1106,24 +1145,52 @@ function renderVar(){const T=$("vTbl");if(!T||$("p-varieties").hidden)return;
     (open?(()=>{const g={};o.rows.forEach(r=>{(g[r.n]=g[r.n]||[]).push(r)});
      return Object.entries(g).map(([n,rs])=>{const a=rs.reduce((s,r)=>s+r.ac,0),y=rs.reduce((s,r)=>s+r.y*r.ac,0)/a,f=rs.reduce((s,r)=>s+r.av*r.ac,0)/a;return {n,rs,a,y,f}}).sort((p,q)=>(q.y-q.f)-(p.y-p.f)).map(F=>
       `<tr class="vfld"><td class="l vn"><a class="fl" href="#field/${encodeURIComponent(F.n)}">${esc(F.n)}</a><small>${fa(F.a)} ac</small></td>${YS.map(y=>{const q=yr1({rows:F.rs},y);return q?`<td class="vyc"><b>${q.y.toFixed(1)}</b>${dd(q.y,MAP.avg[y+c])}</td>`:`<td class="miss">–</td>`}).join("")}<td class="vyc vall"><b>${F.y.toFixed(1)}</b>${dd(F.y,F.f)}</td></tr>`).join("")})():"")}).join(""):`<tr><td colspan="${nc}" class="l miss">No varieties match.</td></tr>`);
+ T.hidden=vMode==="graph";
  $("vNote").textContent=`${L.length} of ${all.length} ${c==="c"?"corn hybrids":"soybean varieties"} shown. Click a row for every field it was planted in. Yields are yield-monitor numbers by variety from John Deere and FieldView, not checked against scale tickets. Small plots swing a lot, so lean on the ones with more acres and years.`;
- // head to head
- const opts=all.slice().sort((a,b)=>b.ac-a.ac);const A=$("vA"),B=$("vB");const cur=[A.value,B.value];
- if(A.dataset.c!==c){const h=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.v)} (${fa(o.ac)} ac)</option>`).join("");A.innerHTML=h;B.innerHTML=h;A.dataset.c=c;
-  // default: the pair with the most shared field-years
-  let best=null;const key2=r=>r.n+"|"+r.yr;const mp={};opts.forEach(o=>mp[o.v]=new Set(o.rows.map(key2)));for(let i=0;i<Math.min(opts.length,25);i++)for(let j=i+1;j<Math.min(opts.length,25);j++){let k=0;mp[opts[i].v].forEach(x=>{if(mp[opts[j].v].has(x))k++});if(!best||k>best[2])best=[opts[i].v,opts[j].v,k]}
-  if(best){A.value=best[0];B.value=best[1]}}else{A.value=cur[0];B.value=cur[1]}
- const oa=all.find(o=>o.v===A.value),ob=all.find(o=>o.v===B.value);let h="";
- if(oa&&ob&&oa!==ob){const m={};ob.rows.forEach(r=>{(m[r.n+"|"+r.yr]=m[r.n+"|"+r.yr]||[]).push(r)});const pairs=[];
-  const agg=rs=>{const a=rs.reduce((s,r)=>s+r.ac,0);return {ac:a,y:rs.reduce((s,r)=>s+r.y*r.ac,0)/a}};
-  const ga={};oa.rows.forEach(r=>{(ga[r.n+"|"+r.yr]=ga[r.n+"|"+r.yr]||[]).push(r)});
-  for(const k in ga)if(m[k]){const [n,yr]=k.split("|");const pa=agg(ga[k]),pb=agg(m[k]);if(pa.ac>=5&&pb.ac>=5)pairs.push({n,yr,a:pa,b:pb})}
-  pairs.sort((x,y)=>y.yr.localeCompare(x.yr));const wa=pairs.filter(p=>p.a.y>p.b.y).length;const d=pairs.length?pairs.reduce((s,p)=>s+(p.a.y-p.b.y),0)/pairs.length:0;
-  h=pairs.length?`<div class="figs" style="margin-top:6px"><div class="fg"><b>${pairs.length}</b><span>times planted side by side</span></div><div class="fg"><b>${wa} – ${pairs.length-wa}</b><span>wins, ${esc(oa.v)} vs ${esc(ob.v)}</span></div><div class="fg"><b class="${d>=0?"up":"dn"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(1)}</b><span>bu/ac average edge for ${esc(oa.v)}</span></div></div>
-   <div class="scroll"><table style="margin-top:10px"><tr><th class="l">Year</th><th class="l">Field</th><th>${esc(oa.v)} bu/ac</th><th>ac</th><th>${esc(ob.v)} bu/ac</th><th>ac</th><th>Difference</th></tr>${pairs.map(p=>{const df=p.a.y-p.b.y;return `<tr><td class="l">${p.yr}</td><td class="l"><a class="fl" href="#field/${encodeURIComponent(p.n)}">${esc(p.n)}</a></td><td><b>${p.a.y.toFixed(1)}</b></td><td class="miss">${fa(p.a.ac)}</td><td><b>${p.b.y.toFixed(1)}</b></td><td class="miss">${fa(p.b.ac)}</td><td class="${df>=0?"up":"dn"}">${df>=0?"+":"−"}${Math.abs(df).toFixed(1)}</td></tr>`}).join("")}</table></div>`
-   :`<p class="note">These two were never planted in the same field in the same year. Compare their difference from the farm average above instead.</p>`}
+ // head to head (data thread rewrite, Dec 2 2026): B lists only same-crop hybrids, the ones grown in the same field and year as A first;
+ // always shows each hybrid's footprint and year-by-year record vs the farm average; the side-by-side table only when they shared a field.
+ const opts=all.slice().sort((a,b)=>b.ac-a.ac);const A=$("vA"),B=$("vB");
+ const k2=r=>r.n+"|"+r.yr,setOf=o=>new Set(o.rows.filter(r=>r.ac>=5).map(k2));
+ if(A.dataset.c!==c){A.innerHTML=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.v)} (${fa(o.ac)} ac)</option>`).join("");A.dataset.c=c;
+  let best=null;const mp={};opts.forEach(o=>mp[o.v]=setOf(o));for(let i=0;i<Math.min(opts.length,25);i++)for(let j=i+1;j<Math.min(opts.length,25);j++){let k=0;mp[opts[i].v].forEach(x=>{if(mp[opts[j].v].has(x))k++});if(!best||k>best[2])best=[opts[i].v,opts[j].v,k]}
+  if(best){A.value=best[0];B.dataset.want=best[1]}}
+ const oa=all.find(o=>o.v===A.value)||opts[0];
+ if(oa){const sa=setOf(oa);const share=o=>{let k=0;setOf(o).forEach(x=>{if(sa.has(x))k++});return k};
+  const others=opts.filter(o=>o!==oa).map(o=>({o,k:share(o)})).sort((x,y)=>y.k-x.k||y.o.ac-x.o.ac);
+  const want=B.dataset.want||B.value;B.innerHTML=others.map(({o,k})=>`<option value="${esc(o.v)}">${k?"★ ":""}${esc(o.v)} · ${k?`same field ${k}×`:"never in the same field"}</option>`).join("");
+  if(others.some(x=>x.o.v===want))B.value=want;else if(others.length)B.value=others[0].o.v;B.dataset.want=""}
+ const ob=all.find(o=>o.v===B.value);let h="";
+ if(oa&&ob&&oa!==ob){const agg=rs=>{const a=rs.reduce((s,r)=>s+r.ac,0);return {ac:a,y:rs.reduce((s,r)=>s+r.y*r.ac,0)/a,av:rs.reduce((s,r)=>s+r.av*r.ac,0)/a}};
+  const grp=o=>{const g={};o.rows.forEach(r=>{(g[k2(r)]=g[k2(r)]||[]).push(r)});return g};const ga=grp(oa),gb=grp(ob);const pairs=[];
+  for(const k in ga)if(gb[k]){const [n,yr]=k.split("|");const pa=agg(ga[k]),pb=agg(gb[k]);if(pa.ac>=5&&pb.ac>=5)pairs.push({n,yr,a:pa,b:pb})}
+  pairs.sort((x,y)=>y.yr.localeCompare(x.yr)||x.n.localeCompare(y.n));const wa=pairs.filter(p=>p.a.y>p.b.y).length;const d=pairs.length?pairs.reduce((s,p)=>s+(p.a.y-p.b.y),0)/pairs.length:0;
+  const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1);
+  const prof=o=>{const byY={};o.rows.forEach(r=>{(byY[r.yr]=byY[r.yr]||[]).push(r)});const yrs=Object.keys(byY).sort();const ys=yrs.map(y=>({yr:y,...agg(byY[y])}));
+   const best=ys.slice().sort((p,q)=>(q.y-q.av)-(p.y-p.av))[0],worst=ys.slice().sort((p,q)=>(p.y-p.av)-(q.y-q.av))[0];
+   const byF={};o.rows.forEach(r=>{(byF[r.n]=byF[r.n]||[]).push(r)});const fl=Object.entries(byF).map(([n,rs])=>({n,...agg(rs),yrs:[...new Set(rs.map(r=>r.yr))].sort()})).sort((p,q)=>q.ac-p.ac);
+   return {o,ys,best,worst,fl}};
+  const PA=prof(oa),PB=prof(ob);
+  const C=(P,lab)=>`<div class="panel" style="flex:1;min-width:min(100%,20em)"><span class="tag ${lab==="A"?"c":"s"}">${lab}</span> <b style="font-size:18px">${esc(P.o.v)}</b>
+   <div class="figs" style="margin:8px 0 6px"><div class="fg"><b>${P.o.y.toFixed(1)}</b><span>avg bu/ac</span></div><div class="fg"><b class="${P.o.d>=0?"up":"dn"}">${sg(P.o.d)}</b><span>vs farm avg</span></div><div class="fg"><b>${fa(P.o.ac)}</b><span>acres in ${P.o.fl.size} field${P.o.fl.size>1?"s":""}</span></div><div class="fg"><b>${P.ys.length}</b><span>year${P.ys.length>1?"s":""}, ${P.ys[0].yr}${P.ys.length>1?"-"+P.ys[P.ys.length-1].yr:""}</span></div></div>
+   <p style="margin:0 0 6px;font-size:14px">Best year <b>${P.best.yr}</b> (${sg(P.best.y-P.best.av)} vs farm) · weakest <b>${P.worst.yr}</b> (${sg(P.worst.y-P.worst.av)})</p>
+   <div class="scroll"><table><tr><th class="l">Field</th><th class="l">Years</th><th>Acres</th><th>Bu/ac</th><th>vs farm</th></tr>${P.fl.slice(0,8).map(F=>`<tr><td class="l"><a class="fl" href="#field/${encodeURIComponent(F.n)}">${esc(F.n)}</a></td><td class="l miss">${F.yrs.join(", ")}</td><td>${fa(F.ac)}</td><td>${F.y.toFixed(1)}</td><td class="${F.y>=F.av?"up":"dn"}">${sg(F.y-F.av)}</td></tr>`).join("")}${P.fl.length>8?`<tr><td class="l miss" colspan="5">+${P.fl.length-8} more fields</td></tr>`:""}</table></div></div>`;
+  const allY=[...new Set([...PA.ys.map(x=>x.yr),...PB.ys.map(x=>x.yr)])].sort();const ya=Object.fromEntries(PA.ys.map(x=>[x.yr,x])),yb=Object.fromEntries(PB.ys.map(x=>[x.yr,x]));
+  const yt=`<div class="scroll"><table style="margin-top:6px"><tr><th class="l">Year</th><th>Farm avg</th><th>${esc(oa.v)}</th><th>vs farm</th><th>ac</th><th>${esc(ob.v)}</th><th>vs farm</th><th>ac</th><th>Edge (vs farm)</th></tr>${allY.map(y=>{const a=ya[y],b=yb[y],av=MAP.avg[y+c];const e=a&&b?(a.y-a.av)-(b.y-b.av):null;
+   return `<tr><td class="l">${y}</td><td class="miss">${av!=null?av.toFixed(1):"-"}</td><td>${a?`<b>${a.y.toFixed(1)}</b>`:"-"}</td><td class="${a?(a.y>=a.av?"up":"dn"):""}">${a?sg(a.y-a.av):""}</td><td class="miss">${a?fa(a.ac):""}</td><td>${b?`<b>${b.y.toFixed(1)}</b>`:"-"}</td><td class="${b?(b.y>=b.av?"up":"dn"):""}">${b?sg(b.y-b.av):""}</td><td class="miss">${b?fa(b.ac):""}</td><td class="${e==null?"":e>=0?"up":"dn"}">${e==null?"":`${e>=0?esc(oa.v):esc(ob.v)} ${sg(Math.abs(e)).slice(1)}`}</td></tr>`}).join("")}</table></div>`;
+  const edge=oa.d-ob.d,small=Math.min(oa.ac,ob.ac)<100||Math.min(PA.ys.length,PB.ys.length)<2;
+  const verdict=pairs.length>=2?`<b>${esc(d>=0?oa.v:ob.v)}</b> has the edge where they were planted side by side: ${wa}-${pairs.length-wa} in wins, averaging ${Math.abs(d).toFixed(1)} bu/ac better. That is the fairest test on this page.`
+   :pairs.length===1?`They shared a field only once (${esc(pairs[0].n)} ${pairs[0].yr}), so lean on the vs-farm-average record as well. Against the farm average, <b>${esc(edge>=0?oa.v:ob.v)}</b> is ${Math.abs(edge).toFixed(1)} bu/ac stronger.`
+   :`They were never planted in the same field, so this compares each against the farm average in the years and fields it was grown. On that basis <b>${esc(edge>=0?oa.v:ob.v)}</b> is ${Math.abs(edge).toFixed(1)} bu/ac stronger.${small?" One of them has little acreage or only one year, so treat it as a lead, not proof.":""}`;
+  h=`<div class="panel" style="margin:8px 0 12px;border-left:4px solid var(--good)"><b>What the numbers say</b><p style="margin:4px 0 0">${verdict}</p></div>
+   <div class="row" style="align-items:stretch;gap:14px">${C(PA,"A")}${C(PB,"B")}</div>
+   <h3 style="margin:18px 0 4px">Year by year against the farm average</h3><p class="sub" style="margin:0">Comparing each one to the farm average in the same year takes the weather out of it, even when they were in different fields.</p>${yt}
+   <h3 style="margin:18px 0 4px">Same field, same year</h3>${pairs.length?`<div class="figs" style="margin-top:6px"><div class="fg"><b>${pairs.length}</b><span>times planted side by side</span></div><div class="fg"><b>${wa} – ${pairs.length-wa}</b><span>wins, ${esc(oa.v)} vs ${esc(ob.v)}</span></div><div class="fg"><b class="${d>=0?"up":"dn"}">${sg(d)}</b><span>bu/ac average edge for ${esc(oa.v)}</span></div></div>
+   <div class="scroll"><table style="margin-top:10px"><tr><th class="l">Year</th><th class="l">Field</th><th>${esc(oa.v)} bu/ac</th><th>ac</th><th>${esc(ob.v)} bu/ac</th><th>ac</th><th>Difference</th></tr>${pairs.map(p=>{const df=p.a.y-p.b.y;return `<tr style="background:color-mix(in srgb,var(--good) 8%,transparent)"><td class="l">${p.yr}</td><td class="l"><a class="fl" href="#field/${encodeURIComponent(p.n)}">${esc(p.n)}</a> ★</td><td><b>${p.a.y.toFixed(1)}</b></td><td class="miss">${fa(p.a.ac)}</td><td><b>${p.b.y.toFixed(1)}</b></td><td class="miss">${fa(p.b.ac)}</td><td class="${df>=0?"up":"dn"}">${sg(df)}</td></tr>`}).join("")}</table></div>`
+   :`<p class="note">Never planted in the same field in the same year (5+ acres each), so there is no side-by-side result. Pick a hybrid marked ★ in the B list for a true head-to-head.</p>`}`}
  $("vH2H").innerHTML=h}
-document.addEventListener("click",e=>{const tr=e.target.closest&&e.target.closest("tr[data-var]");if(!tr||e.target.closest("a"))return;vOpen=vOpen===tr.dataset.var?null:tr.dataset.var;renderVar()});
+document.addEventListener("click",e=>{const vb=e.target.closest&&e.target.closest("[data-vview]");if(vb){vMode=vb.dataset.vview;document.querySelectorAll("[data-vview]").forEach(b=>{const on=b===vb;b.classList.toggle("on",on);b.style.background=on?"":"transparent";b.style.color=on?"":"var(--ink)";b.style.border=on?"":"1px solid var(--rule)"});renderVar();return}
+ const vp=e.target.closest&&e.target.closest("[data-vpick]");if(vp){vOpen=vp.dataset.vpick;vMode="table";document.querySelectorAll("[data-vview]").forEach(b=>{const on=b.dataset.vview==="table";b.classList.toggle("on",on);b.style.background=on?"":"transparent";b.style.color=on?"":"var(--ink)";b.style.border=on?"":"1px solid var(--rule)"});renderVar();const r=document.querySelector(`tr[data-var="${CSS.escape(vOpen)}"]`);r&&r.scrollIntoView({block:"center"});return}
+ const tr=e.target.closest&&e.target.closest("tr[data-var]");if(!tr||e.target.closest("a"))return;vOpen=vOpen===tr.dataset.var?null:tr.dataset.var;renderVar()});
 ["vCrop","vYear","vMin","vSort","vA","vB"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",()=>{if(id==="vCrop")vOpen=null;renderVar()})});
 {const el=$("vSearch");if(el)el.addEventListener("input",renderVar)}
 
@@ -1321,13 +1388,13 @@ function yoyChartOne(f,c){const st=yoyStats(f,c);if(!st)return "";const FH=fhFor
   if(has){const hy=yoyHybrid(FH,yr,c);if(hy)g+=`<text x="${X(yr)}" y="${H-8}" text-anchor="middle" style="font-size:10px">${esc(hy.length>14?hy.slice(0,13)+"…":hy)}</text>`}}
  if(st.line){g+=`<line x1="${X(y0)}" x2="${X(y1)}" y1="${Y(st.line.m*y0+st.line.b)}" y2="${Y(st.line.m*y1+st.line.b)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5" opacity=".7"/>`}
  g+=`<polyline points="${P.map(p=>X(p.yr)+","+Y(p.y)).join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>`;
- P.forEach((p,i)=>{const prev=P[i-1];g+=`<circle cx="${X(p.yr)}" cy="${Y(p.y)}" r="5" fill="${col}"><title>${p.yr}: ${p.y.toFixed(1)} bu/ac on ${p.ac.toFixed(1)} ac</title></circle>`;
+ P.forEach((p,i)=>{const prev=P[i-1];g+=`<circle cx="${X(p.yr)}" cy="${Y(p.y)}" r="7" fill="${col}" data-snap="${esc(f.n)}|${p.yr}|${c}" style="cursor:pointer"><title>${p.yr}: ${p.y.toFixed(1)} bu/ac on ${p.ac.toFixed(1)} ac</title></circle>`;
   g+=`<text x="${X(p.yr)}" y="${Y(p.y)-11}" text-anchor="middle" style="fill:${col};font-weight:700">${p.y.toFixed(1)}</text>`;
   if(prev){const d=p.y-prev.y;g+=`<text x="${X(p.yr)}" y="${Y(p.y)+20}" text-anchor="middle" style="font-size:11px;fill:${d>=0?"var(--good)":"var(--red)"}">${yoySign(d)}</text>`}});
  const ft=yoyFarmTrend(c);
  const head=st.trend!=null?`Trend <b class="${st.trend>=0?"up":"dn"}">${yoySign(st.trend)} bu/ac per year</b> over ${st.n} ${c==="c"?"corn":"soybean"} crops (farm ${ft?yoySign(ft.m):"-"})${yoyAdj?", weather-adjusted":""}`:`${st.n} ${c==="c"?"corn":"soybean"} crop${st.n>1?"s":""} so far; a trend needs 3.`;
  const rows=P.map((p,i)=>{const prev=P[i-1],d=prev?p.y-prev.y:null,ps=yoyPasses(FH,p.yr,c);
-  return `<tr><td class="l">${p.yr}</td><td>${p.y.toFixed(1)}</td><td class="${d==null?"miss":d>=0?"up":"dn"}">${d==null?"-":yoySign(d)+(prev.yr!==p.yr-1?` <span class="miss">vs ${prev.yr}</span>`:"")}</td><td>${MAP.avg[p.yr+c]!=null?(p.raw-MAP.avg[p.yr+c]>=0?"+":"−")+Math.abs(p.raw-MAP.avg[p.yr+c]).toFixed(1):"-"}</td>${(()=>{const w=wxSeason(f.n,p.yr);return w?`<td class="${w.rain_jun_aug<WEATHER.model.Corn.median?"dn":""}">${w.rain_jun_aug.toFixed(1)}"</td><td>${w.heat_days_jul}</td>`:`<td>-</td><td>-</td>`})()}<td class="l">${esc(yoyHybrid(FH,p.yr,c)||"-")}</td><td class="l" style="white-space:normal;min-width:14em">${ps.length?esc(ps.slice(0,6).join(", "))+(ps.length>6?` +${ps.length-6}`:""):`<span class="miss">${p.yr<2023?"not recorded before 2023":"none recorded"}</span>`}</td></tr>`}).join("");
+  return `<tr data-snap="${esc(f.n)}|${p.yr}|${c}" style="cursor:pointer" title="Click for the ${p.yr} snapshot"><td class="l"><a href="javascript:void 0">${p.yr}</a></td><td>${p.y.toFixed(1)}</td><td class="${d==null?"miss":d>=0?"up":"dn"}">${d==null?"-":yoySign(d)+(prev.yr!==p.yr-1?` <span class="miss">vs ${prev.yr}</span>`:"")}</td><td>${MAP.avg[p.yr+c]!=null?(p.raw-MAP.avg[p.yr+c]>=0?"+":"−")+Math.abs(p.raw-MAP.avg[p.yr+c]).toFixed(1):"-"}</td>${(()=>{const w=wxSeason(f.n,p.yr);return w?`<td class="${w.rain_jun_aug<WEATHER.model.Corn.median?"dn":""}">${w.rain_jun_aug.toFixed(1)}"</td><td>${w.heat_days_jul}</td>`:`<td>-</td><td>-</td>`})()}<td class="l">${esc(yoyHybrid(FH,p.yr,c)||"-")}</td><td class="l" style="white-space:normal;min-width:14em">${ps.length?esc(ps.slice(0,6).join(", "))+(ps.length>6?` +${ps.length-6}`:""):`<span class="miss">${p.yr<2023?"not recorded before 2023":"none recorded"}</span>`}</td></tr>`}).join("");
  return `<div style="margin-top:18px"><div class="row" style="justify-content:space-between;align-items:baseline;margin:0 0 2px"><h3 style="font:600 18px/1.2 'Source Serif 4',serif;margin:0" class="${c==="c"?"corn":"soy"}">${c==="c"?"Corn":"Soybeans"}, bu/ac by year</h3><span style="font-size:14px">${head}</span></div>
  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="${c==="c"?"Corn":"Soybean"} yield year over year">${g}</svg>
  <div class="scroll"><table><tr><th class="l">Year</th><th>Yield</th><th>Change vs last ${c==="c"?"corn":"bean"} crop</th><th>vs farm avg</th><th>Jun-Aug rain</th><th>July 90°F days</th><th class="l">Hybrid / variety</th><th class="l">Fertilizer and spray passes</th></tr>${rows}</table></div></div>`}
@@ -1519,12 +1586,137 @@ async function drvPull(){if(DRV.busy)return;const out=$("drvMsg");
 (async()=>{try{DRV.mcp=await claude.use("mcp")}catch(e){}})();
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="drvPull")drvPull()});
 
-const PAGES=["dashboard","markets","triggers","fields","map","varieties","trends","weather","plan","rent","opps","assumptions","seed","add"];
+
+// ---- Field-year snapshot (data thread, Dec 2 2026): click any yield bar, trend point or year row to see everything about that year.
+function snapCrop(c){return c==="c"?"Corn":"Soybeans"}
+function snapOpen(n,yr,c){let box=document.getElementById("snapBox");
+ if(!box){box=document.createElement("div");box.id="snapBox";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
+  box.innerHTML=`<style>#snapBox{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,#000 55%,transparent);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,4vh) 12px;overflow-y:auto}
+  #snapBox .sp{background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:10px;max-width:960px;width:100%;padding:18px clamp(14px,3vw,26px) 22px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  #snapBox .sh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  #snapBox h2{margin:0}#snapBox h3{font:600 17px/1.2 "Source Serif 4",Georgia,serif;margin:18px 0 6px}
+  #snapBox .snav{display:flex;gap:6px;flex-wrap:wrap}#snapBox .snav button{min-height:34px;padding:4px 12px;background:transparent;color:var(--ink);border:1px solid var(--rule)}
+  #snapBox .snav button.on{background:var(--ink);color:var(--bg)}#snapBox .kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:12px}
+  #snapBox .kf div{padding:10px 12px 10px 0}#snapBox .kf div+div{border-left:1px solid var(--rule);padding-left:12px}#snapBox .kf b{display:block;font:700 22px/1.1 "Source Serif 4",serif}#snapBox .kf span{font-size:13px;color:var(--mute)}
+  #snapBox td,#snapBox th{white-space:normal}</style><div class="sp" id="snapPanel"></div>`;
+  document.body.appendChild(box);box.addEventListener("click",e=>{if(e.target===box)snapClose()})}
+ box.hidden=false;box.dataset.k=[n,yr,c].join("|");snapRender(n,String(yr),c);document.body.style.overflow="hidden";const cl=document.getElementById("snapClose");cl&&cl.focus()}
+function snapClose(){const b=document.getElementById("snapBox");if(b){b.hidden=true;document.body.style.overflow=""}}
+function snapRender(n,yr,c){const P=document.getElementById("snapPanel"),f=MAP.fields.find(x=>x.n===n);let FH=null;try{FH=FIELD_HISTORY[n]}catch(e){}if(!f||!FH){P.innerHTML="No data.";return}
+ const crop=snapCrop(c),isC=r=>String(r[0]||"").toLowerCase().startsWith(c==="c"?"corn":"soy"),sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1);
+ const yrs=[...new Set(Object.keys(FH.yld||{}).filter(y=>(FH.yld[y]||[]).some(isC)).concat(Object.keys(FH.seed||{}).filter(y=>(FH.seed[y]||[]).some(isC))))].sort();
+ const yl=(FH.yld[yr]||[]).filter(isC),ac=yl.reduce((a,r)=>a+(+r[1]||0),0),bu=yl.reduce((a,r)=>a+(+r[1]||0)*(+r[2]||0),0),y=ac?bu/ac:null;
+ const mo=yl.find(r=>r[3]!=null),src=[...new Set(yl.map(r=>r[5]).filter(Boolean))].join(" + "),comb=(yl.find(r=>r[6])||[])[6]||"";
+ const avg=MAP.avg[yr+c];const prevY=yrs.filter(v=>v<yr).reverse().find(v=>(FH.yld[v]||[]).some(isC));let prev=null;if(prevY){const pl=(FH.yld[prevY]||[]).filter(isC),pa=pl.reduce((a,r)=>a+(+r[1]||0),0);prev=pa?pl.reduce((a,r)=>a+(+r[1]||0)*(+r[2]||0),0)/pa:null}
+ const other=Object.keys({...Object.fromEntries((FH.yld[yr]||[]).map(r=>[r[0],1])),...Object.fromEntries((FH.seed[yr]||[]).filter(r=>/^(corn|soy)/i.test(r[0])).map(r=>[r[0],1]))}).filter(k=>!k.toLowerCase().startsWith(c==="c"?"corn":"soy"));
+ // planting
+ const sd=(FH.seed[yr]||[]).filter(isC).sort((a,b)=>(b[2]||0)-(a[2]||0)),vy=(FH.vy&&FH.vy[yr]||[]).filter(isC).sort((a,b)=>(b[2]||0)-(a[2]||0));
+ const cover=(FH.seed[yr]||[]).filter(r=>!/^(corn|soy)/i.test(r[0]||""));
+ // applications + cost
+ let prods={};try{addProducts(yr).forEach(p=>prods[p.name]=p)}catch(e){}
+ const app=(FH.app[yr]||[]).filter(r=>!r[3]||isC([r[3]])).slice().sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+ let cost=0,priced=0;const appRows=app.map(r=>{let cst=null;try{const p=prods[r[2]],pr=p&&addPriceOf(p,yr);if(pr){cst=(+r[7]||0)*pr.perBase;cost+=cst;priced++}}catch(e){}
+  return `<tr><td class="l">${esc(r[0]||"")}</td><td class="l">${esc(String(r[1]||"").replace(/\s*20\d\d\s*/g," ").trim())}</td><td class="l"><b>${esc(r[2]||"")}</b></td><td>${(+r[5]||0).toFixed(2)} ${esc(r[6]||"")}</td><td>${(+r[4]||0).toFixed(1)}</td><td>${(+r[7]||0).toFixed(1)} ${esc(r[8]||"")}</td><td>${cst==null?`<span class="miss">-</span>`:usd(cst/(+r[4]||1),2)+"/ac"}</td></tr>`}).join("");
+ let seedCost=0;try{for(const r of sd){const p=prods["Seed: "+r[1]],pr=p&&addPriceOf(p,yr);if(pr)seedCost+=(+r[2]||0)*(+r[3]||0)*pr.perBase}}catch(e){}
+ const till=(FH.till&&FH.till[yr]||[]).slice().sort((a,b)=>String(a[0]).localeCompare(String(b[0])));
+ // weather
+ let w=null,wadj=null,norm=null;try{w=wxSeason(n,yr);wadj=wxAdj(n,yr,c);norm=WEATHER.model[crop].normal}catch(e){}
+ const farmW=k=>{try{const L=Object.keys(WEATHER.seasons).map(m=>wxSeason(m,yr)).filter(Boolean);return L.reduce((a,s)=>a+s[k],0)/L.length}catch(e){return null}};
+ const avgAll=k=>{try{const L=[];for(const m in WEATHER.seasons)for(const yy in WEATHER.seasons[m]){const s=wxSeason(m,yy);if(s)L.push(s[k])}return L.reduce((a,b)=>a+b,0)/L.length}catch(e){return null}};
+ const wRow=(lab,k,u,dec)=>{if(!w)return "";const v=w[k],t=avgAll(k);return `<tr><td class="l">${lab}</td><td><b>${(+v).toFixed(dec)}${u}</b></td><td class="miss">${t!=null?(+t).toFixed(dec)+u:"-"}</td><td class="${t==null||Math.abs(v-t)<0.05?"":((k==="heat_days_jul"||k==="longest_dry_spell")?(+v>+t):(+v<+t))?"dn":"up"}">${t!=null?sg(v-t)+u:"-"}</td></tr>`};
+ // soil + files
+ let files=[];try{files=(ADD.uploads||[]).filter(u=>String(u.year)===yr||u.kind==="soil")}catch(e){}
+ const soil=files.filter(u=>u.kind==="soil"),inv=files.filter(u=>/invoice|scale|contract/.test(u.kind)&&String(u.year)===yr);
+ const link=u=>u.assetId?`<a href="/_blob/${encodeURIComponent(u.assetId)}" target="_blank" rel="noopener">${esc(u.name)}</a>`:u.driveUrl&&/^https:\/\//.test(u.driveUrl)?`<a href="${esc(u.driveUrl)}" target="_blank" rel="noopener">${esc(u.name)}</a>`:esc(u.name);
+ const rent=FH.rent;
+ P.innerHTML=`<div class="sh"><div><span class="tag ${f.e==="sa"?"s":"c"}">${f.e==="sa"?"Starvation Acres":"Jackson Family Ag"}</span><h2 style="margin-top:6px">${esc(n)} · ${esc(yr)} ${c==="c"?"corn":"soybeans"}</h2><p class="sub" style="margin:2px 0 0">${esc(f.f)} farm · ${esc(f.co)} County, ${esc(f.st)} · ${f.ac.toFixed(1)} ac field${other.length?` · also ${esc(other.join(", ").toLowerCase())} here this year`:""}</p></div>
+  <div class="snav"><button type="button" id="snapClose" aria-label="Close">✕ Close</button></div></div>
+  <div class="snav" style="margin-top:10px">${yrs.map(v=>`<button type="button" data-snapgo="${esc(n)}|${v}|${c}" class="${v===yr?"on":""}">${v}</button>`).join("")}<button type="button" data-snapgo="${esc(n)}|${yr}|${c==="c"?"s":"c"}">Switch to ${c==="c"?"soybeans":"corn"}</button></div>
+  <div class="kf"><div><b>${y!=null?y.toFixed(1):"-"}</b><span>bu/ac${src?` (${esc(src)})`:""}</span></div><div><b class="${y!=null&&avg!=null?(y>=avg?"up":"dn"):""}">${y!=null&&avg!=null?sg(y-avg):"-"}</b><span>vs farm avg ${avg!=null?avg.toFixed(1):"-"}</span></div>
+   <div><b class="${y!=null&&prev!=null?(y>=prev?"up":"dn"):""}">${y!=null&&prev!=null?sg(y-prev):"-"}</b><span>vs last ${c==="c"?"corn":"bean"} crop${prevY?` (${prevY})`:""}</span></div><div><b>${ac?ac.toFixed(1):"-"}</b><span>acres harvested</span></div><div><b>${bu?num(bu):"-"}</b><span>bushels</span></div><div><b>${mo&&mo[3]!=null?(+mo[3]).toFixed(1)+"%":"-"}</b><span>harvest moisture</span></div>
+   ${cost||seedCost?`<div><b>${usd((cost+seedCost)/(ac||f.ac),2)}</b><span>input cost/ac (priced items)</span></div>`:""}</div>
+  ${comb?`<p class="note">This yield is one harvest record covering ${esc(comb.replace(/; /g," and "))} together.</p>`:""}
+  ${y==null&&sd.length?`<p class="note">Planted, but no harvest record for this field this year.</p>`:""}
+  <h3>Planting and hybrids</h3>${sd.length?`<div class="scroll"><table><tr><th class="l">Hybrid / variety</th><th>Acres planted</th><th>Population</th><th class="l">Planted</th><th>Yield</th></tr>${sd.map(r=>{const v=vy.find(x=>String(x[1]).split(" ")[0]===String(r[1]).split(" ")[0]);return `<tr><td class="l"><b>${esc(r[1]||"-")}</b></td><td>${(+r[2]||0).toFixed(1)}</td><td>${num(+r[3]||0)} ${esc(String(r[4]||"").replace("/ac",""))}</td><td class="l">${esc(r[5]||"")}</td><td>${v?(+v[3]).toFixed(1)+` <span class="miss">(${(+v[2]).toFixed(1)} ac)</span>`:"-"}</td></tr>`}).join("")}</table></div>`:`<p class="note">No planting record for ${crop.toLowerCase()} here in ${esc(yr)}.</p>`}
+  ${vy.filter(v=>!sd.some(r=>String(r[1]).split(" ")[0]===String(v[1]).split(" ")[0])).length?`<p class="note">Also harvested: ${vy.filter(v=>!sd.some(r=>String(r[1]).split(" ")[0]===String(v[1]).split(" ")[0])).map(v=>`${esc(v[1])} ${(+v[3]).toFixed(1)} bu/ac on ${(+v[2]).toFixed(1)} ac`).join("; ")}</p>`:""}
+  ${cover.length?`<p class="note">Cover crops this year: ${cover.map(r=>`${esc(r[0])}${r[1]?" ("+esc(r[1])+")":""} ${(+r[2]||0).toFixed(1)} ac, ${esc(r[5]||"")}`).join("; ")}</p>`:""}
+  <h3>Fertilizer and spray passes</h3>${app.length?`<div class="scroll"><table><tr><th class="l">Date</th><th class="l">Pass</th><th class="l">Product</th><th>Rate</th><th>Acres</th><th>Total</th><th>Cost</th></tr>${appRows}</table></div>${priced<app.length?`<p class="note">${app.length-priced} of ${app.length} products don't have a price yet (enter them on Add data).</p>`:""}`:`<p class="note">${+yr<2023?"Spray and fertilizer passes weren't recorded before 2023.":"No passes recorded for this field and crop."}</p>`}
+  ${till.length?`<h3>Tillage</h3><div class="scroll"><table><tr><th class="l">Date</th><th class="l">Pass</th><th>Acres</th></tr>${till.map(r=>`<tr><td class="l">${esc(r[0]||"")}</td><td class="l">${esc(String(r[1]||"").replace(/\s*20\d\d\s*/g," ").trim())}</td><td>${(+r[2]||0).toFixed(1)}</td></tr>`).join("")}</table></div>`:""}
+  <h3>Weather this season</h3>${w?`<div class="scroll"><table><tr><th class="l"></th><th>${esc(yr)}</th><th>8-yr average</th><th>Difference</th></tr>${wRow("Rain, April-October","rain_apr_oct",'"',1)}${wRow("Rain, June-August","rain_jun_aug",'"',1)}${wRow("Rain at planting (Apr 15-May 31)","rain_planting",'"',1)}${wRow("Rain in August (pod fill)","rain_aug",'"',1)}${wRow("Days 90°F+ (Jul 1-Aug 10)","heat_days_jul","",0)}${wRow("Longest dry spell (May 15-Aug)","longest_dry_spell"," days",0)}${wRow("Heat units (GDD)","gdd_corn","",0)}</table></div>
+   ${wadj?`<p style="margin:8px 0 0">Weather effect on this field's yield: <b class="${wadj[1]>=0?"up":"dn"}">${sg(wadj[1])} bu/ac</b>; weather-adjusted yield ${(+wadj[0]).toFixed(1)}.</p>`:""}`:`<p class="note">No weather data for this year.</p>`}
+  <h3>Soil</h3>${soil.length?`<p>${soil.map(link).join(" · ")}</p>`:`<p class="note">No soil tests on file yet. Drop them in the Google Drive inbox and press Pull data.</p>`}
+  <h3>Rent and files</h3><p style="margin:0">${rent?`${esc(rent.lease)}: ${rent.perAc!=null?usd(+rent.perAc,0)+"/ac":"-"} (${esc(rent.conf)} match, from QuickBooks payments)`:`<span class="miss">No lease matched to this field.</span>`}</p>${inv.length?`<p style="margin:6px 0 0">Files for ${esc(yr)}: ${inv.map(link).join(" · ")}</p>`:""}`;
+}
+document.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest("[data-snapgo]");if(g){const [n,yr,c]=g.dataset.snapgo.split("|");snapRender(n,yr,c);document.getElementById("snapBox").scrollTop=0;return}
+ if(e.target&&e.target.id==="snapClose"){snapClose();return}
+ const t=e.target.closest&&e.target.closest("[data-snap]");if(t){const [n,yr,c]=t.dataset.snap.split("|");snapOpen(n,yr,c)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const b=document.getElementById("snapBox");if(b&&!b.hidden)snapClose()}});
+
+
+// ---- Fertilizer page (data thread, Dec 2 2026). Fertilizer passes from John Deere application records (2023+), lined up with yields.
+const FERT_QB={"2025":{"Jackson Family Ag":{"Posey County Co-op":852472,"TEVA Corp":51711,"Micro AG Solutions":22776,"Hastie LLC":3495},"Starvation Acres":{"(unnamed)":10363}},
+ "2026":{"Jackson Family Ag":{"Posey County Co-op":1309793,"Hastie LLC":23046},"Starvation Acres":{"Posey County Co-op":495594}}};
+// lb of N per gallon for liquid products we can identify (label analysis x ~11 lb/gal); others count as 0 N
+const FERT_N=[[/32-0-0|uan/i,3.54],[/7-24-6-4/i,0.78],[/7-18-7|xcelerate/i,0.77],[/3-18-18/i,0.33],[/\bats\b|thiosulfate/i,1.33]];
+const FERT_RX=/(uan|32-0-0|7-24-6-4|3-18-18|7-18-7|xcelerate|\bats\b|\bkts\b|boron|starter|instinct|holganix|nodokare|sugar|side ?winder|potash|lime|urea|dap|map|nh3|anhydrous)/i;
+const FERT_PASS=/(side ?dress|starter|fert|biolog)/i;
+function fertIs(r){return FERT_RX.test(r[2]||"")||FERT_PASS.test(r[1]||"")&&!/burn|post|fung|herb/i.test(r[1]||"")}
+function fertGal(rate,u){u=String(u||"").toLowerCase();return u.startsWith("gal")?rate:u.startsWith("qt")?rate/4:u.startsWith("pt")?rate/8:u.startsWith("floz")||u.startsWith("oz")?rate/128:null}
+function fertN(r){const f=FERT_N.find(([rx])=>rx.test(r[2]||""));if(!f)return 0;const g=fertGal(+r[5]||0,r[6]);return g==null?0:g*f[1]}
+function fertCropOf(FH,yr,r){if(r[3])return /^corn/i.test(r[3])?"c":/^soy/i.test(r[3])?"s":null;const cs=new Set([...(FH.yld[yr]||[]),...(FH.seed[yr]||[])].map(x=>/^corn/i.test(x[0])?"c":/^soy/i.test(x[0])?"s":null).filter(Boolean));return cs.size===1?[...cs][0]:null}
+function fertFieldYears(){let F=null;try{F=FIELD_HISTORY}catch(e){return []}const out=[],PC={};const pmap=yr=>{if(!PC[yr]){PC[yr]={};try{addProducts(yr).forEach(p=>PC[yr][p.name]=p)}catch(e){}}return PC[yr]};
+ for(const f of MAP.fields){const FH=F[f.n];if(!FH)continue;for(const yr of Object.keys(FH.app||{})){const rows=(FH.app[yr]||[]).filter(fertIs);
+  for(const c of ["c","s"]){const R=rows.filter(r=>fertCropOf(FH,yr,r)===c);const yl=(FH.yld[yr]||[]).filter(x=>/^corn/i.test(x[0])===(c==="c")&&/^(corn|soy)/i.test(x[0]));
+   const ac=yl.reduce((a,x)=>a+(+x[1]||0),0),y=ac?yl.reduce((a,x)=>a+(+x[1]||0)*(+x[2]||0),0)/ac:null;
+   const sd=(FH.seed[yr]||[]).filter(x=>/^corn/i.test(x[0])===(c==="c")&&/^(corn|soy)/i.test(x[0])),cac=ac||sd.reduce((a,x)=>a+(+x[2]||0),0);
+   if(!R.length&&!y)continue;if(!cac)continue;
+   let N=0,cost=0,priced=0;const prods={};
+   for(const r of R){const share=Math.min(1,(+r[4]||0)/cac);N+=fertN(r)*share;const p=prods[r[2]]=prods[r[2]]||{rate:0,unit:r[6],ac:0};p.rate+=(+r[5]||0)*share;p.ac+=+r[4]||0;
+    try{const P=pmap(yr)[r[2]],pr=P&&addPriceOf(P,yr);if(pr){cost+=(+r[7]||0)*pr.perBase;priced++}}catch(e){}}
+   out.push({f,yr,c,ac:cac,y,avg:MAP.avg[yr+c],N,passes:R.length,prods,cost,priced,rows:R})}}}
+ return out}
+function renderFert(){const el=$("fertView");if(!el||$("p-fert").hidden)return;
+ const yrSel=$("fYear").value,c=$("fCrop").value,sort=$("fSort").value,q=($("fSearch").value||"").toLowerCase();
+ const FY=fertFieldYears(),yrs=[...new Set(FY.map(x=>x.yr))].sort();
+ if($("fYear").dataset.init!=="1"){$("fYear").innerHTML=yrs.slice().reverse().map(y=>`<option>${y}</option>`).join("")+`<option value="all">All years</option>`;$("fYear").value=yrs[yrs.length-1]||"all";$("fYear").dataset.init="1";return renderFert()}
+ const S=FY.filter(x=>x.c===c&&(yrSel==="all"||x.yr===yrSel));const sg=v=>(v>=0?"+":"−")+Math.abs(v).toFixed(1),f1=v=>(+v).toFixed(1);
+ // products
+ const P={};for(const x of S)for(const r of x.rows){const p=P[r[2]]=P[r[2]]||{name:r[2],passes:0,fields:new Set(),ac:0,total:0,tu:r[8],rateAc:0,N:0};p.passes++;p.fields.add(x.f.n);p.ac+=+r[4]||0;p.total+=+r[7]||0;p.rateAc+=(+r[5]||0)*(+r[4]||0);p.N+=fertN(r)*(+r[4]||0)}
+ const PL=Object.values(P).sort((a,b)=>b.ac-a.ac);
+ // QuickBooks spend
+ const qbY=yrSel==="all"?Object.keys(FERT_QB):[yrSel];const qbRows=qbY.filter(y=>FERT_QB[y]).map(y=>{const o=FERT_QB[y];let t=0;const parts=[];for(const co in o)for(const v in o[co]){t+=o[co][v];parts.push(`${co}: ${v} ${usd(o[co][v],0)}`)}return {y,t,parts}});
+ // field table
+ const L=S.filter(x=>!q||x.f.n.toLowerCase().includes(q));const key={y:x=>x.y??-1,d:x=>x.y!=null&&x.avg?x.y-x.avg:-999,N:x=>x.N,cost:x=>x.cost/x.ac,name:null}[sort];
+ L.sort(key?(a,b)=>key(b)-key(a):(a,b)=>a.f.n.localeCompare(b.f.n));
+ // N response (corn, all years)
+ const NR=FY.filter(x=>x.c==="c"&&x.y&&x.avg&&x.N>0);const bands=[[0,120],[120,160],[160,200],[200,999]].map(([lo,hi])=>{const B=NR.filter(x=>x.N>=lo&&x.N<hi);const a=B.reduce((s,x)=>s+x.ac,0);return {lo,hi,n:B.length,ac:a,d:a?B.reduce((s,x)=>s+(x.y-x.avg)*x.ac,0)/a:null,y:a?B.reduce((s,x)=>s+x.y*x.ac,0)/a:null}});
+ let scat="";if(NR.length>3){const W=640,H=270,ml=44,mr=12,mt=14,mb=46,iw=W-ml-mr,ih=H-mt-mb;const xs=NR.map(x=>x.N),ds=NR.map(x=>x.y-x.avg);const x0=0,x1=Math.max(...xs)*1.08,d0=Math.min(-40,...ds),d1=Math.max(40,...ds);
+  const X=v=>ml+(v-x0)/(x1-x0)*iw,Y=v=>mt+(d1-v)/(d1-d0)*ih;let g="";for(let v=Math.ceil(d0/20)*20;v<=d1;v+=20)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)" ${v===0?'stroke-width="1.5" style="stroke:var(--ink)"':""}/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${v>0?"+":""}${v}</text>`;
+  for(let v=0;v<=x1;v+=50)g+=`<text x="${X(v)}" y="${H-24}" text-anchor="middle">${v}</text>`;
+  g+=NR.map(x=>`<circle cx="${X(x.N)}" cy="${Y(x.y-x.avg)}" r="${Math.max(3,Math.min(9,Math.sqrt(x.ac)/2.2))}" fill="var(--red)" fill-opacity=".55" data-snap="${esc(x.f.n)}|${x.yr}|c" style="cursor:pointer"><title>${esc(x.f.n)} ${x.yr}: ${x.N.toFixed(0)} lb N, ${x.y.toFixed(1)} bu/ac (${sg(x.y-x.avg)} vs farm)</title></circle>`).join("");
+  scat=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;max-width:760px" role="img" aria-label="Corn yield vs nitrogen rate">${g}<text x="${ml+iw/2}" y="${H}" text-anchor="middle">lb N per acre from logged passes</text></svg>`}
+ el.innerHTML=`
+ <div class="figs" style="margin-top:8px">${qbRows.map(r=>`<div class="fg"><b>${usd(r.t,0)}</b><span>${r.y} fertilizer bought (QuickBooks, both companies)</span></div>`).join("")}<div class="fg"><b>${num(S.length)}</b><span>${c==="c"?"corn":"soybean"} fields with records</span></div><div class="fg"><b>${S.length?f1(S.reduce((a,x)=>a+x.passes,0)/S.length):"-"}</b><span>fertilizer passes per field</span></div>${c==="c"&&S.length?`<div class="fg"><b>${f1(S.reduce((a,x)=>a+x.N*x.ac,0)/Math.max(1,S.reduce((a,x)=>a+x.ac,0)))}</b><span>lb N/ac logged (avg)</span></div>`:""}</div>
+ ${qbRows.length?`<p class="note">${qbRows.map(r=>`${r.y}: ${esc(r.parts.join("; "))}`).join("<br>")}. Purchases are by payment date, so fall fertilizer bought for next year lands in the year it was paid.</p>`:""}
+ <div class="sect"><h2>Products used</h2><div class="scroll"><table><tr><th class="l">Product</th><th>Passes</th><th>Fields</th><th>Acres</th><th>Avg rate</th><th>Total</th>${c==="c"?"<th>N lb/ac</th>":""}</tr>${PL.length?PL.map(p=>`<tr><td class="l"><b>${esc(p.name)}</b></td><td>${p.passes}</td><td>${p.fields.size}</td><td>${num(p.ac)}</td><td>${p.ac?(p.rateAc/p.ac).toFixed(2):"-"}</td><td>${num(p.total)} ${esc(p.tu||"")}</td>${c==="c"?`<td>${p.N?f1(p.N/p.ac):"-"}</td>`:""}</tr>`).join(""):`<tr><td class="l miss" colspan="7">No fertilizer passes recorded for this selection.</td></tr>`}</table></div></div>
+ <div class="sect"><h2>Field by field</h2><p class="sub">Each field's fertilizer passes for the ${c==="c"?"corn":"soybean"} crop next to its yield. Click a row for the full year snapshot.</p>
+ <div class="scroll"><table><tr><th class="l">Field</th><th class="l">Year</th><th>Acres</th><th>Yield</th><th>vs farm</th>${c==="c"?"<th>N lb/ac</th>":""}<th>Passes</th><th class="l">Products (rate per acre)</th><th>Fert $/ac</th></tr>${L.length?L.map(x=>`<tr data-snap="${esc(x.f.n)}|${x.yr}|${c}" style="cursor:pointer"><td class="l"><b>${esc(x.f.n)}</b> <span class="tag ${x.f.e==="sa"?"s":"c"}">${x.f.e==="sa"?"SA":"JFA"}</span></td><td class="l">${x.yr}</td><td>${f1(x.ac)}</td><td>${x.y!=null?f1(x.y):"-"}</td><td class="${x.y!=null&&x.avg?(x.y>=x.avg?"up":"dn"):""}">${x.y!=null&&x.avg?sg(x.y-x.avg):"-"}</td>${c==="c"?`<td>${x.N?f1(x.N):"-"}</td>`:""}<td>${x.passes}</td><td class="l" style="white-space:normal;min-width:16em">${Object.entries(x.prods).map(([k,v])=>`${esc(k)} ${v.rate.toFixed(1)} ${esc(String(v.unit||"").replace("/ac",""))}`).join(", ")||`<span class="miss">none recorded</span>`}</td><td>${x.priced?usd(x.cost/x.ac,2):"-"}</td></tr>`).join(""):`<tr><td class="l miss" colspan="9">No fields match.</td></tr>`}</table></div></div>
+ <div class="sect"><h2>Does more nitrogen pay? (corn, 2023 to 2026)</h2><p class="sub">Each dot is one corn field in one year: nitrogen from the logged UAN, starter, ATS and blends against how far its yield landed above or below the farm average that year. Dot size = acres. Click a dot for that year's snapshot.</p>${scat||`<p class="note">Not enough corn fields with logged nitrogen yet.</p>`}
+ <div class="scroll"><table style="max-width:560px"><tr><th class="l">N rate (lb/ac)</th><th>Field-years</th><th>Acres</th><th>Avg yield</th><th>vs farm avg</th></tr>${bands.map(b=>`<tr><td class="l">${b.hi>900?b.lo+"+":b.lo+"-"+b.hi}</td><td>${b.n}</td><td>${num(b.ac)}</td><td>${b.y!=null?f1(b.y):"-"}</td><td class="${b.d==null?"":b.d>=0?"up":"dn"}">${b.d!=null?sg(b.d):"-"}</td></tr>`).join("")}</table></div>
+ <p class="note">Only nitrogen the John Deere monitors logged is counted: anhydrous, dry fertilizer or custom-applied products from the co-op won't show unless they were logged, so some fields read low. Records start in 2023 and 2023-24 are partial. Fall passes (October on) are usually for the next year's crop.</p></div>`}
+document.addEventListener("change",e=>{if(e.target&&["fYear","fCrop","fSort"].includes(e.target.id))renderFert()});
+{const s=$("fSearch");if(s)s.addEventListener("input",renderFert)}
+
+function navFold(cur){let open=[];try{open=JSON.parse(localStorage.getItem("jfag-nav")||"[]")}catch(e){}
+ document.querySelectorAll(".side .nf").forEach(f=>{const has=!!f.querySelector('a[data-p="'+cur+'"]');f.classList.toggle("has",has);const o=has||open.includes(f.dataset.nf);f.classList.toggle("open",o);f.querySelector(".nfh").setAttribute("aria-expanded",o)});const sd=document.querySelector(".side"),on=sd&&sd.querySelector("a.on");if(on&&innerWidth<=760)sd.scrollLeft=Math.max(0,on.offsetLeft-sd.clientWidth/2+on.offsetWidth/2)}
+document.querySelectorAll(".side .nfh").forEach(b=>b.addEventListener("click",()=>{const f=b.parentNode,o=!f.classList.contains("open");f.classList.toggle("open",o);b.setAttribute("aria-expanded",o);
+ try{const k=f.dataset.nf;let a=JSON.parse(localStorage.getItem("jfag-nav")||"[]").filter(x=>x!==k);if(o)a.push(k);localStorage.setItem("jfag-nav",JSON.stringify(a))}catch(e){}}));
+const PAGES=["dashboard","markets","triggers","fields","map","varieties","trends","weather","plan","rent","opps","assumptions","seed","add","fert"];
 function route(){const h=(location.hash||"").slice(1);let pg=PAGES.includes(h)?h:"dashboard";curField=null;
  curOpp=null;if(h.startsWith("opp/")){try{curOpp=decodeURIComponent(h.slice(4))}catch(e){}pg="opps"}
  if(h.startsWith("field/")){let n="";try{n=decodeURIComponent(h.slice(6))}catch(e){}if(MAP.fields.some(f=>f.n===n)){curField=n;pg="field"}}
  if(pg!=="field")lastList=pg==="map"?"map":pg==="fields"?"fields":lastList;
- PAGES.concat("field").forEach(x=>{$("p-"+x).hidden=x!==pg});const nav=pg==="field"?lastList:pg;document.querySelectorAll(".side a").forEach(a=>a.classList.toggle("on",a.dataset.p===nav));
+ PAGES.concat("field").forEach(x=>{$("p-"+x).hidden=x!==pg});const nav=pg==="field"?lastList:pg;document.querySelectorAll(".side a").forEach(a=>a.classList.toggle("on",a.dataset.p===nav));navFold(nav);
  try{localStorage.setItem("jfag-pg",pg==="field"||curOpp?h:pg)}catch(e){}render();try{pg==="seed"&&window.SSR&&window.SSR()}catch(e){}window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 const ro=new ResizeObserver(()=>render());ro.observe($("carry"));
