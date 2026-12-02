@@ -51,4 +51,4 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 
 ## Ask the farm (12/2)
 - `use("sample")` in the shim: the Profit Index question bar works in the portal. The tool loop runs in the page; `POST /api/ask` streams Claude's reply (key in `ANTHROPIC_API_KEY`, never sent to the browser).
-- Profit Index updated to the live version with the question bar.
+- Profit Index updated to v76 (built-in answers first, Claude only when nothing matches).

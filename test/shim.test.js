@@ -89,8 +89,14 @@ test('Profit Index runs on the portal shim', async () => {
     });
     assert.ok(more.got.includes('ticket.pdf'), 'doc write shows in its collection: ' + JSON.stringify(more.got));
     assert.equal(more.me, 't@x.com');
+    // A question the page answers itself never reaches the server.
+    await pg.fill('#askIn', 'What if corn is $4.00 next year?');
+    await pg.click('#askBtn');
+    await pg.waitForFunction(() => (document.getElementById('askThread')?.textContent || '').length > 40, null, { timeout: 10000 });
+    assert.equal(asks.length, 0, 'built-in answer used, no API call');
+    await pg.click('#askNew');
     // Ask the farm runs through the portal: page tool executes, answer renders.
-    await pg.fill('#askIn', 'Which farms made money in 2025?');
+    await pg.fill('#askIn', 'Write a short poem about the bins');
     await pg.click('#askBtn');
     await pg.waitForFunction(() => /farms\b/.test(document.getElementById('askThread')?.textContent || '') && document.getElementById('askBtn').textContent === 'Ask', null, { timeout: 15000 });
     assert.equal(asks.length, 2, 'two rounds');
