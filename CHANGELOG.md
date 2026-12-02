@@ -13,7 +13,7 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 **Open**
 - Bin list and capacities, opening bin counts and existing contracts must come from the farm.
 - 2026 expected yield is set to the actual 2026 yield from the yield monitor. Several 2026 records are slivers (e.g. Aldredge East corn 0.8 ac) to clean up with Jordan.
-- The Profit Index doesn't read these records yet; the marketing thread has the record shapes (README).
+- Profit Index v65 (included) reads grain_contracts, bin_moves and 2027 crop_plans, falling back to its own settings when they are empty.
 
 ## 2026-12-02 · QA pass (portal + Profit Index v62/v63)
 
