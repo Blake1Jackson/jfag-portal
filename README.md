@@ -19,6 +19,8 @@ plus field documents, land contracts and team access.
 Copy the latest `index.html` from the Profit Index artifact over `profit-index/index.html` and push.
 It runs as is. The shim (`public/claude-shim.js`) provides `window.claude.use("db")` for any doc path `coll/id` and any collection (get, set, delete, onSnapshot; no queries or batches), `use("assets")` (upload, delete; files open at `/_blob/<id>`) and `use("user")` (id, name, email). New collections need no portal change; a new runtime capability or query method does.
 
+See CHANGELOG.md for what changed and what is left to deploy.
+
 ## Environment (Render)
 `SITE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`
 (use the Supabase **session pooler** string; Render can't reach the IPv6-only direct host),

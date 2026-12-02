@@ -24,6 +24,12 @@ if (!SUPABASE_URL || !ANON || !SERVICE) console.warn('Supabase env vars missing:
 const admin = SUPABASE_URL && SERVICE ? createClient(SUPABASE_URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 
 const app = express();
+// Express 4 does not catch rejected promises from async handlers; without this a
+// database or storage error would hang the request and crash the process.
+for (const m of ['get', 'post', 'put', 'delete']) {
+  const orig = app[m].bind(app);
+  app[m] = (route, ...hs) => (hs.length ? orig(route, ...hs.map(h => typeof h === 'function' && h.length < 4 ? (req, res, next) => { try { const r = h(req, res, next); if (r && typeof r.catch === 'function') r.catch(next); } catch (e) { next(e); } } : h)) : orig(route));
+}
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use((req, res, next) => {
@@ -116,6 +122,7 @@ app.post('/auth/login', async (req, res) => {
 
 app.post('/auth/verify', async (req, res) => {
   const email = normEmail(req.body.email), next = safeNext(req.body.next);
+  if (!admin) return res.send(loginPage({ err: 'The portal is not connected to its database yet.', email, next }));
   const { error } = await sb(req, res).auth.verifyOtp({ email, token: String(req.body.code || '').trim(), type: 'email' });
   if (error) return res.send(loginPage({ step: 'code', email, next, err: 'That code did not work. Try again or request a new email.' }));
   await audit(email, 'login', null);
@@ -124,6 +131,7 @@ app.post('/auth/verify', async (req, res) => {
 
 app.get('/auth/callback', async (req, res) => {
   const next = safeNext(req.query.next);
+  if (!admin) return res.send(loginPage({ err: 'The portal is not connected to its database yet.', next }));
   const client = sb(req, res);
   let error = null;
   if (req.query.code) ({ error } = await client.auth.exchangeCodeForSession(String(req.query.code)));
@@ -132,7 +140,7 @@ app.get('/auth/callback', async (req, res) => {
     // Invite links put the session in the URL fragment, which only the browser can read.
     return res.send(`<!doctype html><meta charset="utf-8"><p>Signing you in…</p><script>
       const h=new URLSearchParams(location.hash.slice(1));
-      if(h.get('access_token')){fetch('/auth/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')})}).then(r=>location.replace(r.ok?${JSON.stringify(next)}:'/login'))}
+      if(h.get('access_token')){fetch('/auth/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({access_token:h.get('access_token'),refresh_token:h.get('refresh_token')})}).then(r=>location.replace(r.ok?${JSON.stringify(next).replace(/</g, '\\u003c')}:'/login'))}
       else location.replace('/login');</script>`);
   }
   if (error) return res.send(loginPage({ err: 'That sign-in link has expired or was already used. Request a new one.', next }));
@@ -142,6 +150,7 @@ app.get('/auth/callback', async (req, res) => {
 });
 
 app.post('/auth/session', express.json(), async (req, res) => {
+  if (!admin) return res.status(503).end();
   const { access_token, refresh_token } = req.body || {};
   const { data, error } = await sb(req, res).auth.setSession({ access_token, refresh_token });
   if (error || !data?.user || !(await member(data.user.email))) return res.status(401).end();
@@ -150,7 +159,7 @@ app.post('/auth/session', express.json(), async (req, res) => {
 });
 
 app.post('/auth/logout', async (req, res) => {
-  try { await sb(req, res).auth.signOut(); } catch { /* already signed out */ }
+  try { if (admin) await sb(req, res).auth.signOut(); } catch { /* already signed out */ }
   res.redirect('/login');
 });
 
@@ -252,7 +261,8 @@ async function storeFile(user, f, meta) {
 async function removeFile(user, id) {
   const { data } = await admin.from('files').select('storage_path, name').eq('id', id).maybeSingle();
   if (!data) return false;
-  await admin.from('files').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+  const { error } = await admin.from('files').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+  if (error) throw new Error(error.message);
   // Keep the stored object for 30 days in case it was removed by mistake; a cleanup job can purge later.
   await audit(user.email, 'file_removed', id, { name: data.name });
   return true;
@@ -277,7 +287,9 @@ app.post('/api/assets', requireUser({ api: true }), upload.single('file'), async
 });
 app.delete('/api/assets/:id', requireUser({ api: true }), async (req, res) => {
   if (!can(req.user, 'write')) return res.status(403).json({ error: 'not_granted' });
-  res.json({ ok: await removeFile(req.user, req.params.id) });
+  const f = /^[0-9a-f-]{36}$/i.test(req.params.id) ? await fileAllowed(req.user, req.params.id) : null;
+  if (!f || f.scope !== 'opp') return res.status(404).json({ error: 'not_found' });
+  res.json({ ok: await removeFile(req.user, f.id) });
 });
 
 // Opens a file through a link that expires in 5 minutes.
@@ -308,7 +320,7 @@ app.get('/documents', requireUser(), async (req, res) => {
     .sort((a, b) => a.d.localeCompare(b.d));
   const body = `<h1>Documents</h1>
   ${soon.length ? `<div class="card"><h2>Coming up</h2><table>${soon.map(s => `<tr><td>${esc(fmtDate(s.d))}</td><td>${s.what}</td><td><a href="/documents/${encodeURIComponent(s.c.field)}">${esc(s.c.field)}</a></td><td class="mute">${esc(s.c.landlord || '')}</td><td class="${daysTo(s.d) < 60 ? 'err' : 'warn'}">${daysTo(s.d) < 0 ? 'past' : daysTo(s.d) + ' days'}</td></tr>`).join('')}</table></div>` : ''}
-  <div class="card"><input id="q" placeholder="Find a field" oninput="for(const r of document.querySelectorAll('tbody tr'))r.hidden=!r.dataset.n.includes(this.value.toLowerCase())" style="margin-bottom:10px">
+  <div class="card"><input id="q" type="search" aria-label="Find a field" placeholder="Find a field" oninput="for(const r of document.querySelectorAll('tbody tr'))r.hidden=!r.dataset.n.includes(this.value.toLowerCase())" style="margin-bottom:10px">
   <div class="wrap"><table><thead><tr><th>Field</th><th>Farm</th><th>County</th><th>Acres</th><th>Contract</th><th>Files</th></tr></thead><tbody>
   ${fl.map(f => { const c = (byField[f.name] || [])[0]; return `<tr data-n="${esc((f.name + ' ' + f.farm + ' ' + f.county).toLowerCase())}"><td><a href="/documents/${encodeURIComponent(f.name)}">${esc(f.name)}</a></td><td>${esc(f.farm)}</td><td>${esc(f.county)}, ${esc(f.state)}</td><td>${f.acres?.toFixed(1) ?? ''}</td><td>${c ? esc(c.landlord || c.kind) + (c.ends_on ? ` <span class="mute small">to ${esc(fmtDate(c.ends_on))}</span>` : '') : '<span class="mute">–</span>'}</td><td>${count[f.name] || ''}</td></tr>`; }).join('')}
   </tbody></table></div></div>`;
@@ -348,7 +360,7 @@ app.get('/documents/:field', requireUser(), async (req, res) => {
    ${w ? `<details${(cons || []).length ? '' : ' open'} style="margin-top:10px"><summary>+ Add a contract</summary>${conForm()}</details>` : ''}
   </div>
   <div class="card"><h2>Files</h2>
-   ${(files || []).length ? `<div class="wrap"><table><tr><th>File</th><th>Type</th><th>Size</th><th>Added</th><th></th></tr>${files.map(x => `<tr><td><a href="/_blob/${x.id}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td>${esc(x.kind || '')}</td><td>${kb(+x.size_bytes || 0)}</td><td>${esc(fmtDate(x.created_at.slice(0, 10)))} <span class="small mute">${esc((x.uploaded_by || '').split('@')[0])}</span></td><td>${w ? `<form method="post" action="/files/${x.id}/delete" onsubmit="return confirm('Remove ${esc(x.name).replace(/'/g, '')}?')"><button class="link">Remove</button></form>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="mute">No files yet.</p>'}
+   ${(files || []).length ? `<div class="wrap"><table><tr><th>File</th><th>Type</th><th>Size</th><th>Added</th><th></th></tr>${files.map(x => `<tr><td><a href="/_blob/${x.id}" target="_blank" rel="noopener">${esc(x.name)}</a>${x.note ? `<div class="small mute">${esc(x.note)}</div>` : ''}</td><td>${esc(x.kind || '')}</td><td>${kb(+x.size_bytes || 0)}</td><td>${esc(fmtDate(x.created_at.slice(0, 10)))} <span class="small mute">${esc((x.uploaded_by || '').split('@')[0])}</span></td><td>${w ? `<form method="post" action="/files/${x.id}/delete" onsubmit="return confirm('Remove ${esc(String(x.name).replace(/['"\\]/g, ''))}?')"><button class="link">Remove</button></form>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="mute">No files yet.</p>'}
    ${w ? `<form method="post" action="/documents/${encodeURIComponent(f.name)}/upload" enctype="multipart/form-data" class="row" style="margin-top:12px">
      <label>File(s)<input type="file" name="files" multiple required></label>
      <label>Type<select name="kind">${FILE_KINDS.map(k => `<option>${k}</option>`).join('')}</select></label>
@@ -371,8 +383,8 @@ app.post('/documents/:field/contract', requireUser(), async (req, res) => {
   const b = req.body, num = v => v === '' || v == null ? null : +v, dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null;
   const row = { field: f.name, landlord: b.landlord || null, kind: b.kind || 'cash rent', acres: num(b.acres), starts_on: dt(b.starts_on), ends_on: dt(b.ends_on), notice_by: dt(b.notice_by), file_id: /^[0-9a-f-]{36}$/i.test(b.file_id || '') ? b.file_id : null, note: b.note || null, updated_by: req.user.email, updated_at: new Date().toISOString() };
   if (can(req.user, 'money')) row.rent_per_ac = num(b.rent_per_ac);
-  if (b.id) await admin.from('contracts').update(row).eq('id', b.id).eq('field', f.name);
-  else await admin.from('contracts').insert(row);
+  const { error } = b.id ? await admin.from('contracts').update(row).eq('id', b.id).eq('field', f.name) : await admin.from('contracts').insert(row);
+  if (error) throw new Error('contract save failed: ' + error.message);
   await audit(req.user.email, 'contract_saved', f.name, { landlord: row.landlord });
   res.redirect(`/documents/${encodeURIComponent(f.name)}`);
 });
@@ -381,7 +393,8 @@ app.post('/contracts/:id/delete', requireUser(), async (req, res) => {
   if (!can(req.user, 'write')) return res.status(403).send('View only');
   const { data } = await admin.from('contracts').select('field').eq('id', req.params.id).maybeSingle();
   if (data && fieldsFor(req.user).some(f => f.name === data.field)) {
-    await admin.from('contracts').delete().eq('id', req.params.id);
+    const { error } = await admin.from('contracts').delete().eq('id', req.params.id);
+    if (error) throw new Error('contract delete failed: ' + error.message);
     await audit(req.user.email, 'contract_deleted', data.field);
   }
   res.redirect(data ? `/documents/${encodeURIComponent(data.field)}` : '/documents');
@@ -420,7 +433,8 @@ app.post('/team/invite', requireUser(), async (req, res) => {
   if (!can(req.user, 'team')) return res.redirect('/');
   const email = normEmail(req.body.email), role = ROLES[req.body.role] ? req.body.role : 'viewer';
   if (!isEmail(email)) return res.redirect('/team');
-  await admin.from('members').upsert({ email, name: String(req.body.name || '').slice(0, 80), role, active: true, invited_by: req.user.email });
+  const { error: e1 } = await admin.from('members').upsert({ email, name: String(req.body.name || '').slice(0, 80), role, active: true, invited_by: req.user.email });
+  if (e1) throw new Error('member save failed: ' + e1.message);
   const { error } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${SITE_URL}/auth/callback` });
   // Already has a login: nothing to send; they can sign in from the login page.
   await audit(req.user.email, 'member_added', email, { role, invite: error ? error.message : 'sent' });
@@ -431,7 +445,8 @@ app.post('/team/role', requireUser(), async (req, res) => {
   if (!can(req.user, 'team') || !ROLES[req.body.role]) return res.redirect('/team');
   const email = normEmail(req.body.email);
   if (email === req.user.email && req.body.role !== 'owner') return res.redirect('/team'); // can't lock yourself out
-  await admin.from('members').update({ role: req.body.role }).eq('email', email);
+  const { error } = await admin.from('members').update({ role: req.body.role }).eq('email', email);
+  if (error) throw new Error('role save failed: ' + error.message);
   await audit(req.user.email, 'member_role', email, { role: req.body.role });
   res.redirect('/team');
 });
@@ -441,7 +456,8 @@ for (const [action, active] of [['remove', false], ['restore', true]]) {
     if (!can(req.user, 'team')) return res.redirect('/');
     const email = normEmail(req.body.email);
     if (email !== req.user.email) {
-      await admin.from('members').update({ active }).eq('email', email);
+      const { error } = await admin.from('members').update({ active }).eq('email', email);
+      if (error) throw new Error('member update failed: ' + error.message);
       // Every request re-checks the access list, so removal takes effect on their next click.
       await audit(req.user.email, active ? 'member_restored' : 'member_removed', email);
     }
@@ -452,7 +468,9 @@ for (const [action, active] of [['remove', false], ['restore', true]]) {
 app.use((err, req, res, next) => {
   console.error(err);
   if (res.headersSent) return next(err);
-  res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 500).send(err.code === 'LIMIT_FILE_SIZE' ? 'That file is over 50 MB.' : 'Something went wrong.');
+  const big = err.code === 'LIMIT_FILE_SIZE';
+  if (req.path.startsWith('/api/')) return res.status(big ? 413 : 500).json({ error: big ? 'too_large' : 'server_error' });
+  res.status(big ? 413 : 500).send(page({ title: 'Not saved', body: `<h1>Not saved</h1><p>${big ? 'That file is over 50 MB.' : 'Something went wrong and nothing was saved. Go back and try again.'}</p><p><a href="javascript:history.back()">Go back</a></p>` }));
 });
 
 if (process.env.NODE_ENV !== 'test') app.listen(PORT, () => console.log(`JFAG portal on :${PORT}`));
