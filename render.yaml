@@ -27,3 +27,5 @@ services:
         sync: false   # comma-separated emails seeded as full-access owners
       - key: SERVICE_TOKEN
         generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false

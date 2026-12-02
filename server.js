@@ -11,6 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { ROOT, ROLES, FIELDS, FILE_KINDS, esc, page, normEmail, isEmail } from './lib.js';
 import { register as registerFarm } from './farm.js';
+import { registerAsk, askEnabled } from './ask.js';
 
 const env = k => process.env[k] || '';
 const SUPABASE_URL = env('SUPABASE_URL');
@@ -186,7 +187,7 @@ app.get('/', requireUser(), (req, res) => {
 
 app.get('/api/me', requireUser({ api: true }), (req, res) => {
   const u = req.user;
-  res.json({ email: u.email, name: u.name, role: u.role, write: can(u, 'write'), team: can(u, 'team') });
+  res.json({ email: u.email, name: u.name, role: u.role, write: can(u, 'write'), team: can(u, 'team'), ask: askEnabled() && profitIndexAllowed(u) });
 });
 
 // Shared records, addressed the way Profit Index pages address them:
@@ -475,6 +476,7 @@ const store = {
   async del(c, id) { const { error } = await admin.from('coll_docs').delete().eq('collection', c).eq('id', id); if (error) throw new Error(error.message); },
 };
 registerFarm(app, { store, requireUser, can, audit });
+registerAsk(app, { requireUser, allowed: profitIndexAllowed, audit });
 
 app.use((err, req, res, next) => {
   console.error(err);

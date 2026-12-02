@@ -4,6 +4,7 @@
 //     db.collection("coll").get/onSnapshot, .doc(id).get/set/delete/onSnapshot
 // window.claude.use("assets") -> uploads to the portal's private file storage (upload, delete)
 // window.claude.use("user")   -> the signed-in person (id, name, email)
+// window.claude.use("sample") -> Claude answers with page tools, through POST /api/ask
 // Also adds the portal-only pages to the Profit Index side menu folders.
 (function () {
   const POLL_MS = 20000;
@@ -91,6 +92,60 @@
     async delete(id) { return api('DELETE', '/api/assets/' + encodeURIComponent(id)); },
   };
 
+  // use("sample"): the Profit Index "Ask the farm" bar. Runs the tool loop here in the page:
+  // the server streams Claude's reply, the page's own tool functions run on tool_use, and their
+  // results go back on the next call. Same call shape as the Claude artifact runtime.
+  const askErr = (code, text) => Object.assign(new Error(code), { code, text: text || '' });
+  async function askRound(body, signal, onDelta) {
+    let r;
+    try { r = await fetch('/api/ask', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }); }
+    catch (e) { throw askErr(e && e.name === 'AbortError' ? 'cancelled' : 'network'); }
+    if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.hash); throw askErr('session_expired'); }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw askErr(j.error || 'error'); }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '', msg = null;
+    const line = l => { if (!l.trim()) return; const o = JSON.parse(l); if (o.t) onDelta(o.t); else if (o.m) msg = o.m; else if (o.e) throw askErr(o.e); };
+    try {
+      for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n')) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } }
+      line(buf);
+    } catch (e) { if (e && e.code) throw e; throw askErr(e && e.name === 'AbortError' ? 'cancelled' : 'network'); }
+    if (!msg) throw askErr('empty_completion');
+    return msg;
+  }
+  async function sample(turns, opts = {}) {
+    const tools = opts.tools || [], byName = {};
+    tools.forEach(t => { byName[t.name] = t; });
+    const defs = tools.map(t => ({ name: t.name, description: t.description || '', input_schema: t.inputSchema || t.input_schema || { type: 'object', properties: {} } }));
+    const messages = (Array.isArray(turns) ? turns : [{ role: 'user', content: String(turns) }]).map(t => ({ role: t.role, content: t.content }));
+    const parts = [];
+    for (let round = 0; round < 12; round++) {
+      let cur = '';
+      const msg = await askRound({ messages, tools: defs }, opts.signal, d => { cur += d; if (opts.onText) opts.onText({ text: parts.concat(cur).filter(Boolean).join('\n\n') }); });
+      if (cur) parts.push(cur);
+      const text = parts.join('\n\n');
+      if (msg.stop_reason === 'refusal') throw askErr('refused', text);
+      if (msg.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: msg.content }); continue; }
+      if (msg.stop_reason !== 'tool_use') return { text, truncated: msg.stop_reason === 'max_tokens' };
+      messages.push({ role: 'assistant', content: msg.content });
+      const results = await Promise.all(msg.content.filter(b => b.type === 'tool_use').map(async b => {
+        const t = byName[b.name];
+        try {
+          if (!t || typeof t.execute !== 'function') throw new Error('Unknown tool ' + b.name);
+          const out = await t.execute(b.input || {});
+          let s = typeof out === 'string' ? out : JSON.stringify(out);
+          if (s === undefined) s = 'null';
+          if (s.length > 150000) s = s.slice(0, 150000) + '\n[cut short]';
+          return { type: 'tool_result', tool_use_id: b.id, content: s };
+        } catch (e) {
+          return { type: 'tool_result', tool_use_id: b.id, content: String((e && e.message) || e), is_error: true };
+        }
+      }));
+      if (opts.signal && opts.signal.aborted) throw askErr('cancelled', text);
+      messages.push({ role: 'user', content: results });
+    }
+    throw askErr('empty_completion', parts.join('\n\n'));
+  }
+
   const meP = api('GET', '/api/me').catch(() => null);
   const user = { id: async () => (await meP)?.email || null, name: async () => { const m = await meP; return m ? (m.name || m.email) : null; }, email: async () => (await meP)?.email || null };
   window.claude = window.claude || {};
@@ -100,6 +155,7 @@
     if (cap === 'db') return { doc, collection };
     if (cap === 'assets') return m.write ? assets : null;
     if (cap === 'user') return user;
+    if (cap === 'sample') return m.ask ? sample : null;
     return null;
   };
 
