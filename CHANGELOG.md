@@ -43,3 +43,8 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 - After deploy: sign in from a phone and a laptop, upload one test file to a field, save one contract, add and remove a test team member, and confirm each shows up after a refresh.
 - `profit-index/index.html` is v63. Copy the newest artifact over it before each deploy.
 - Data gaps that show in the tool (not bugs): 24 fields have no rent on file; bin inventory and contracts still to come from the farm.
+
+## Grouped menu (12/2)
+- Portal pages use the same folder menu as Profit Index v69 (Fields, Agronomy, Money, Marketing, Planning, Admin). Profit Index items link to /#page.
+- Inside the Profit Index, Contracts and Bins sit under Marketing, Crop plan under Planning, and Documents and Team under a new Admin folder. The top bar is gone; name and Sign out sit at the bottom of the menu.
+- profit-index/index.html updated to v69.

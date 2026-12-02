@@ -4,6 +4,7 @@
 //     db.collection("coll").get/onSnapshot, .doc(id).get/set/delete/onSnapshot
 // window.claude.use("assets") -> uploads to the portal's private file storage (upload, delete)
 // window.claude.use("user")   -> the signed-in person (id, name, email)
+// Also adds the portal-only pages to the Profit Index side menu folders.
 (function () {
   const POLL_MS = 20000;
   async function api(method, url, body) {
@@ -102,14 +103,36 @@
     return null;
   };
 
-  // Portal bar across the top of the Profit Index.
+  // Portal pages slot into the Profit Index side menu, in the same folders.
+  const PORTAL_LINKS = { mkt: [['/grain', 'Contracts'], ['/bins', 'Bins']], plan: [['/plan', 'Crop plan']] };
   document.addEventListener('DOMContentLoaded', async () => {
     const m = await meP;
-    const bar = document.createElement('div');
-    bar.id = 'portalBar';
-    bar.innerHTML = '<a class="b" href="/">Jackson Family Ag</a><a href="/plan">Crop plan</a><a href="/grain">Contracts</a><a href="/bins">Bins</a><a href="/documents">Documents</a>' + (m && m.team ? '<a href="/team">Team</a>' : '') +
-      '<span class="sp"></span><span class="w"></span><form method="post" action="/auth/logout"><button>Sign out</button></form>';
-    if (m) bar.querySelector('.w').textContent = m.name || m.email;
-    document.body.prepend(bar);
+    const side = document.querySelector('nav.side');
+    if (!side || !m) return;
+    const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.dataset.portal = ''; return a; };
+    for (const [k, list] of Object.entries(PORTAL_LINKS)) {
+      const box = side.querySelector('.nf[data-nf="' + k + '"] .nfi');
+      if (box) list.forEach(([h, t]) => box.append(link(h, t)));
+    }
+    const admin = document.createElement('div');
+    admin.className = 'nf'; admin.dataset.nf = 'admin';
+    admin.innerHTML = '<button type="button" class="nfh" aria-expanded="false">Admin</button><div class="nfi"></div>';
+    const items = admin.querySelector('.nfi');
+    items.append(link('/documents', 'Documents'));
+    if (m.team) items.append(link('/team', 'Team'));
+    const planGroup = side.querySelector('.nf[data-nf="plan"]');
+    if (planGroup) planGroup.after(admin); else side.append(admin);
+    let open = []; try { open = JSON.parse(localStorage.getItem('jfag-nav') || '[]'); } catch (e) {}
+    const setOpen = o => { admin.classList.toggle('open', o); admin.firstChild.setAttribute('aria-expanded', o); };
+    setOpen(open.includes('admin'));
+    admin.firstChild.addEventListener('click', () => {
+      const o = !admin.classList.contains('open'); setOpen(o);
+      try { let a = JSON.parse(localStorage.getItem('jfag-nav') || '[]').filter(x => x !== 'admin'); if (o) a.push('admin'); localStorage.setItem('jfag-nav', JSON.stringify(a)); } catch (e) {}
+    });
+    const who = document.createElement('div');
+    who.id = 'portalWho';
+    who.innerHTML = '<div class="nsep"></div><span class="w"></span><form method="post" action="/auth/logout"><button>Sign out</button></form>';
+    who.querySelector('.w').textContent = m.name || m.email;
+    side.append(who);
   });
 })();

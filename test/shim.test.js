@@ -35,8 +35,13 @@ test('Profit Index runs on the portal shim', async () => {
   const errs = []; pg.on('pageerror', e => errs.push(e.message));
   try {
     await pg.goto(base + '/#opps');
-    await pg.waitForSelector('#portalBar');
-    assert.match(await pg.textContent('#portalBar'), /Tester/);
+    await pg.waitForSelector('#portalWho');
+    assert.match(await pg.textContent('#portalWho'), /Tester/);
+    assert.equal(await pg.textContent('.nf[data-nf="mkt"] a[href="/grain"]'), 'Contracts');
+    assert.equal(await pg.textContent('.nf[data-nf="plan"] a[href="/plan"]'), 'Crop plan');
+    assert.match(await pg.textContent('.nf[data-nf="admin"]'), /Documents.*Team/);
+    await pg.click('.nf[data-nf="admin"] .nfh');
+    assert.ok(await pg.isVisible('a[href="/team"]'), 'Admin folder opens');
     await pg.waitForFunction(() => /Shared|Saved/.test(document.getElementById('savestate')?.textContent || ''));
     await pg.click('#oppNew');
     await pg.fill('[data-ok="name"]', 'Test 80');
