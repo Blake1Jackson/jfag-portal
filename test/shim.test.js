@@ -15,7 +15,7 @@ test('Profit Index runs on the portal shim', async () => {
   const app = express();
   app.use(express.static(path.join(ROOT, 'public'), { index: false }));
   app.get('/', (q, r) => r.type('html').send(fs.readFileSync(path.join(ROOT, 'profit-index/index.html'), 'utf8').replace(/<head>/i, '<head><script src="/claude-shim.js"></script><link rel="stylesheet" href="/portal-bar.css">')));
-  app.get('/api/me', (q, r) => r.json({ email: 't@x.com', name: 'Tester', role: 'owner', write: true, team: true }));
+  app.get('/api/me', (q, r) => r.json({ email: 't@x.com', name: 'Tester', role: 'owner', write: true, team: true, ask: true }));
   const store = {}; // "coll/id" -> {data, updated_at}
   let tick = 0;
   app.get('/api/doc/*', (q, r) => { const d = store[q.params[0]]; r.json(d ? { exists: true, ...d } : { exists: false }); });
@@ -29,6 +29,21 @@ test('Profit Index runs on the portal shim', async () => {
   });
   app.post('/api/assets', multer().single('file'), (q, r) => { const id = '00000000-0000-4000-8000-' + String(Object.keys(files).length).padStart(12, '0'); files[id] = q.file.originalname; r.json({ id, sizeBytes: q.file.size, contentType: q.file.mimetype }); });
   app.delete('/api/assets/:id', (q, r) => { delete files[q.params.id]; r.json({ ok: true }); });
+  // Stand-in for POST /api/ask: first asks for a tool, then answers from the tool result.
+  const asks = [];
+  app.post('/api/ask', express.json({ limit: '6mb' }), (q, r) => {
+    asks.push(q.body); r.type('application/x-ndjson');
+    const last = q.body.messages.at(-1);
+    if (typeof last.content === 'string') {
+      r.write(JSON.stringify({ t: 'Checking 2025.' }) + '\n');
+      r.end(JSON.stringify({ m: { stop_reason: 'tool_use', content: [{ type: 'text', text: 'Checking 2025.' }, { type: 'tool_use', id: 'tu1', name: 'profit_by_year', input: { year: '2025', group: 'farm' } }] } }) + '\n');
+    } else {
+      const res = JSON.parse(last.content[0].content);
+      const txt = `**${res.groups} farms** made money data for ${res.year}.`;
+      r.write(JSON.stringify({ t: txt }) + '\n');
+      r.end(JSON.stringify({ m: { stop_reason: 'end_turn', content: [{ type: 'text', text: txt }] } }) + '\n');
+    }
+  });
   const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}`;
   const { chromium } = require('playwright');
   const b = await chromium.launch(); const pg = await b.newPage();
@@ -74,6 +89,23 @@ test('Profit Index runs on the portal shim', async () => {
     });
     assert.ok(more.got.includes('ticket.pdf'), 'doc write shows in its collection: ' + JSON.stringify(more.got));
     assert.equal(more.me, 't@x.com');
+    // A question the page answers itself never reaches the server.
+    await pg.fill('#askIn', 'What if corn is $4.00 next year?');
+    await pg.click('#askBtn');
+    await pg.waitForFunction(() => (document.getElementById('askThread')?.textContent || '').length > 40, null, { timeout: 10000 });
+    assert.equal(asks.length, 0, 'built-in answer used, no API call');
+    await pg.click('#askNew');
+    // Ask the farm runs through the portal: page tool executes, answer renders.
+    await pg.fill('#askIn', 'Write a short poem about the bins');
+    await pg.click('#askBtn');
+    await pg.waitForFunction(() => /farms\b/.test(document.getElementById('askThread')?.textContent || '') && document.getElementById('askBtn').textContent === 'Ask', null, { timeout: 15000 });
+    assert.equal(asks.length, 2, 'two rounds');
+    assert.equal(asks[0].tools.map(t => t.name).join(','), 'field_detail,hybrid_performance,scenario,profit_by_year');
+    assert.ok(asks[0].tools.every(t => t.input_schema && t.input_schema.type === 'object'));
+    const tr = asks[1].messages.at(-1).content[0];
+    assert.equal(tr.type, 'tool_result'); assert.equal(tr.tool_use_id, 'tu1'); assert.ok(!tr.is_error, tr.content);
+    assert.ok(JSON.parse(tr.content).groups > 0, 'tool ran on real farm data');
+    assert.match(await pg.textContent('#askThread'), /Checking 2025\.[\s\S]*farms made money/);
     await pg.goto(base + '/#add'); await pg.waitForTimeout(800);
     assert.deepEqual(errs, []);
   } finally { await b.close(); srv.close(); }

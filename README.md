@@ -29,6 +29,9 @@ See CHANGELOG.md for what changed and what is left to deploy.
 (use the Supabase **session pooler** string; Render can't reach the IPv6-only direct host),
 `OWNER_EMAILS`, `SERVICE_TOKEN` (generated; lets the scheduled price job `PUT /api/doc/market/latest`).
 
+## Ask the farm (Claude)
+The Profit Index question bar calls `claude.use("sample")`. In the portal the shim runs that tool loop against `POST /api/ask`, which calls the Claude API (`claude-opus-5-5`, effort `medium`, refusal fallback on) for signed-in people who can see the Profit Index. The page's own tools (field_detail, hybrid_performance, scenario, profit_by_year) run in the browser; only their results go to the server. Set `ANTHROPIC_API_KEY` in Render (create it at console.anthropic.com, Settings, API keys). Without it the bar falls back to the page's built-in answers. Optional: `ASK_MODEL`, `ASK_EFFORT`. Each person is capped at 120 calls an hour.
+
 ## Supabase settings
 - Authentication > URL Configuration: Site URL = `SITE_URL`; add `SITE_URL/auth/callback` to Redirect URLs.
 - Authentication > Emails > SMTP: Resend (`smtp.resend.com`, port 465, user `resend`, password = Resend API key), sender `portal@<domain>`.
