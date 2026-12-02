@@ -14,13 +14,17 @@ create table if not exists members (
   last_seen   timestamptz
 );
 
--- Key/value documents used by the Profit Index (settings/main, market/latest, ...).
-create table if not exists docs (
-  path        text primary key,
+-- Shared records used by the Profit Index, stored the way its pages address them:
+-- doc("settings/main") -> (settings, main); collection("seedsales_orders").doc(id) -> (seedsales_orders, id).
+create table if not exists coll_docs (
+  collection  text not null,
+  id          text not null,
   data        jsonb not null,
   updated_at  timestamptz not null default now(),
-  updated_by  text
+  updated_by  text,
+  primary key (collection, id)
 );
+create index if not exists coll_docs_updated_idx on coll_docs (collection, updated_at desc);
 
 -- Every uploaded file. scope = 'opp' (Profit Index opportunity), 'field', or 'general'.
 create table if not exists files (
@@ -67,7 +71,7 @@ create table if not exists audit_log (
 );
 
 alter table members   enable row level security;
-alter table docs      enable row level security;
+alter table coll_docs enable row level security;
 alter table files     enable row level security;
 alter table contracts enable row level security;
 alter table audit_log enable row level security;

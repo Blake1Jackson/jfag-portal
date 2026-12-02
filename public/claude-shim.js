@@ -1,6 +1,9 @@
 // Stands in for the Claude artifact runtime so the Profit Index runs unchanged in the portal.
-// window.claude.use("db")     -> shared documents stored in the portal database
-// window.claude.use("assets") -> file uploads stored in the portal's private file storage
+// window.claude.use("db")     -> shared records in the portal database
+//     db.doc("coll/id").get/set/delete/onSnapshot
+//     db.collection("coll").get/onSnapshot, .doc(id).get/set/delete/onSnapshot
+// window.claude.use("assets") -> uploads to the portal's private file storage (upload, delete)
+// window.claude.use("user")   -> the signed-in person (id, name, email)
 (function () {
   const POLL_MS = 20000;
   async function api(method, url, body) {
@@ -10,48 +13,70 @@
     if (!r.ok) throw Object.assign(new Error(j.error || r.statusText), { code: j.error || 'error' });
     return j;
   }
-  const snap = (j, pending) => ({ exists: !!j.exists, data: () => j.data, metadata: { hasPendingWrites: !!pending } });
+  const enc = p => p.split('/').map(encodeURIComponent).join('/');
+  const docSnap = (id, j) => ({ id, exists: !!j.exists, data: () => j.data, metadata: { hasPendingWrites: false } });
 
-  function doc(path) {
-    const url = '/api/doc/' + path;
-    let last = null; const subs = new Set(); let timer = null;
-    async function refresh() {
-      try {
-        const j = await api('GET', url);
-        const stamp = j.exists ? j.updated_at : 'none';
-        if (stamp !== last) { last = stamp; subs.forEach(s => s.next(snap(j))); }
-      } catch (e) { subs.forEach(s => s.error && s.error(e)); }
-    }
-    function start() { if (!timer) { refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS); } }
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) refresh(); });
-    return {
-      onSnapshot(next, error) { const s = { next, error }; subs.add(s); start(); return () => subs.delete(s); },
-      async get() { return snap(await api('GET', url)); },
-      async set(data) { const j = await api('PUT', url, data); last = j.updated_at; return j; },
+  // One poller per path, shared by every listener; a write anywhere refreshes the matching collection.
+  const colls = {};
+  function poller(fetchFn) {
+    const subs = new Set(); let timer = null;
+    const p = {
+      last: null,
+      async refresh(force) {
+        try { const s = await fetchFn(force); if (s) subs.forEach(x => x.next(s)); }
+        catch (e) { subs.forEach(x => x.error && x.error(e)); }
+      },
+      listen(next, error) {
+        const s = { next, error }; subs.add(s);
+        if (!timer) { p.refresh(true); timer = setInterval(() => { if (!document.hidden) p.refresh(); }, POLL_MS); }
+        else p.refresh(true);
+        return () => subs.delete(s);
+      },
     };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) p.refresh(); });
+    return p;
   }
 
   function collection(name) {
+    if (colls[name]) return colls[name].api;
     const base = '/api/col/' + encodeURIComponent(name);
-    let last = null; const subs = new Set(); let timer = null;
-    const qsnap = j => { const docs = j.docs.map(d => ({ id: d.id, exists: true, data: () => d.data })); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), metadata: { hasPendingWrites: false } }; };
-    async function refresh(force) {
-      try { const j = await api('GET', base); if (force || j.stamp !== last) { last = j.stamp; const s = qsnap(j); subs.forEach(x => x.next(s)); } }
-      catch (e) { subs.forEach(x => x.error && x.error(e)); }
-    }
-    function start() { if (!timer) { refresh(); timer = setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS); } }
-    return {
-      onSnapshot(next, error) { const s = { next, error }; subs.add(s); if (timer) refresh(true); else start(); return () => subs.delete(s); },
-      async get() { return qsnap(await api('GET', base)); },
-      doc(id) {
-        const u = base + '/' + encodeURIComponent(id);
-        return {
-          id,
-          async set(data) { const j = await api('PUT', u, data); refresh(); return j; },
-          async delete() { const j = await api('DELETE', u); refresh(); return j; },
-        };
-      },
+    let stamp = null, cache = null;
+    const qsnap = docs => { const d = docs.map(x => ({ id: x.id, exists: true, data: () => x.data })); return { docs: d, size: d.length, empty: !d.length, forEach: f => d.forEach(f), metadata: { hasPendingWrites: false } }; };
+    const pl = poller(async force => {
+      const j = await api('GET', base + (stamp && !force ? '?stamp=' + encodeURIComponent(stamp) : ''));
+      if (j.same) return null;
+      const changed = j.stamp !== stamp; stamp = j.stamp; cache = j.docs;
+      return changed || force ? qsnap(cache) : null;
+    });
+    const apiObj = {
+      id: name,
+      onSnapshot: (next, error) => pl.listen(next, error),
+      async get() { const j = await api('GET', base); return qsnap(j.docs); },
+      doc: id => doc(name + '/' + id),
     };
+    colls[name] = { api: apiObj, refresh: () => pl.refresh() };
+    return apiObj;
+  }
+
+  const docs = {};
+  function doc(path) {
+    if (docs[path]) return docs[path];
+    const url = '/api/doc/' + enc(path), [coll, id] = path.split('/');
+    let last;
+    const touched = () => { if (colls[coll]) colls[coll].refresh(); };
+    const pl = poller(async force => {
+      const j = await api('GET', url);
+      const s = j.exists ? j.updated_at : 'none';
+      if (!force && s === last) return null;
+      last = s; return docSnap(id, j);
+    });
+    return (docs[path] = {
+      id,
+      onSnapshot: (next, error) => pl.listen(next, error),
+      async get() { return docSnap(id, await api('GET', url)); },
+      async set(data) { const j = await api('PUT', url, data); last = j.updated_at; touched(); return j; },
+      async delete() { const j = await api('DELETE', url); last = 'none'; touched(); return j; },
+    });
   }
 
   const assets = {
@@ -65,13 +90,15 @@
     async delete(id) { return api('DELETE', '/api/assets/' + encodeURIComponent(id)); },
   };
 
-  let me = null;
-  const meP = api('GET', '/api/me').then(m => (me = m)).catch(() => null);
+  const meP = api('GET', '/api/me').catch(() => null);
+  const user = { id: async () => (await meP)?.email || null, name: async () => { const m = await meP; return m ? (m.name || m.email) : null; }, email: async () => (await meP)?.email || null };
   window.claude = window.claude || {};
   window.claude.use = async function (cap) {
     const m = await meP;
+    if (!m) return null;
     if (cap === 'db') return { doc, collection };
-    if (cap === 'assets') return m && m.write ? assets : null;
+    if (cap === 'assets') return m.write ? assets : null;
+    if (cap === 'user') return user;
     return null;
   };
 

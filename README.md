@@ -17,7 +17,7 @@ plus field documents, land contracts and team access.
 
 ## Updating the Profit Index
 Copy the latest `index.html` from the Profit Index artifact over `profit-index/index.html` and push.
-It runs as is: the shim provides `window.claude.use("db")` (doc get/set/onSnapshot for settings/*, market/*, seedsales/*; collection onSnapshot and doc set/delete for seedsales_*) and `window.claude.use("assets")`. A new doc path or collection needs adding to `DOC_PATH`/`COLL` in server.js.
+It runs as is. The shim (`public/claude-shim.js`) provides `window.claude.use("db")` for any doc path `coll/id` and any collection (get, set, delete, onSnapshot; no queries or batches), `use("assets")` (upload, delete; files open at `/_blob/<id>`) and `use("user")` (id, name, email). New collections need no portal change; a new runtime capability or query method does.
 
 ## Environment (Render)
 `SITE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`
