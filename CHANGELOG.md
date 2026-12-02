@@ -48,3 +48,7 @@ Newest first. Each entry says what changed, how it was checked, and what is stil
 - Portal pages use the same folder menu as Profit Index v69 (Fields, Agronomy, Money, Marketing, Planning, Admin). Profit Index items link to /#page.
 - Inside the Profit Index, Contracts and Bins sit under Marketing, Crop plan under Planning, and Documents and Team under a new Admin folder. The top bar is gone; name and Sign out sit at the bottom of the menu.
 - profit-index/index.html updated to v69.
+
+## Ask the farm (12/2)
+- `use("sample")` in the shim: the Profit Index question bar works in the portal. The tool loop runs in the page; `POST /api/ask` streams Claude's reply (key in `ANTHROPIC_API_KEY`, never sent to the browser).
+- Profit Index updated to the live version with the question bar.
