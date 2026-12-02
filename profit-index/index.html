@@ -6,6 +6,7 @@
 
 
 
+
 <title>JFAG Profit Index</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -377,6 +378,12 @@ label input.srch{font-size:15px;width:15em;max-width:100%;text-align:left}
   #p-add .ok{color:var(--good);font-weight:600}
   #p-add .bad{color:var(--red);font-weight:600}
   </style>
+  <div class="panel" style="margin-top:14px;border-left:4px solid var(--good)">
+    <b>Easiest way: the Google Drive inbox</b>
+    <p style="margin:6px 0 8px">Jordan and Reed don't need Claude. They drop files into the shared Google Drive folder (from a phone or computer), then you press <b>Pull data</b> here. John Deere exports load into the field pages; invoices and anything else are listed below with a link back to Drive.</p>
+    <div class="row"><a class="note" style="margin:0" href="https://drive.google.com/drive/folders/1yY6IkaZDpHwcXcZB9hNvUzAop_USMbdD" target="_blank" rel="noopener">Open the JFAG Data Inbox folder</a><button type="button" id="drvPull">Pull data from Drive</button></div>
+    <div id="drvMsg" class="note" style="margin:8px 0 0"></div>
+  </div>
   <div id="addAccess" class="note" style="margin:6px 0 0"></div>
   <div class="addgrid">
     <div class="panel">
@@ -536,6 +543,12 @@ const tlabel=iso=>{try{const d=new Date(iso);return `${d.getMonth()+1}/${d.getDa
 function merge(d,s){for(const k in s){if(s[k]&&typeof s[k]==="object"&&!Array.isArray(s[k])&&d[k]&&typeof d[k]==="object")merge(d[k],s[k]);else d[k]=s[k]}return d}
 
 let S=clone(DEF),M=clone(MARKET0),db=null,sDoc=null,saveT=null,remoteMarket=false,dirty=false;
+// Portal data (grain contracts, bin log, crop plans). Empty in the artifact; filled once the portal is live.
+const PORTAL={gc:[],bm:[],cp:[]};
+const pCrop=v=>{v=String(v||"").toLowerCase();return v.startsWith("corn")?"corn":v.startsWith("soy")||v.startsWith("bean")?"soy":null};
+function soldFrom(c,yr){let bu=0,v=0,n=0;for(const k of PORTAL.gc){if(pCrop(k.crop)!==c||String(k.crop_year||"")!==String(yr))continue;const b=+k.bushels||0;if(!b)continue;const pr=k.cash!=null&&k.cash!==""?+k.cash:(k.futures!=null&&k.futures!==""?+k.futures+(+k.basis||0):null);bu+=b;n++;if(pr!=null){v+=pr*b}}return n?{bu,n,avg:bu&&v?v/bu:null}:null}
+function binnedFrom(c){let t=0,n=0;for(const m of PORTAL.bm){if(pCrop(m.crop)!==c)continue;t+=(m.dir==="out"?-1:1)*(+m.bu||0);n++}return n?t:null}
+function planFrom(n,yr){const L=PORTAL.cp.filter(x=>String(x.year)===String(yr)&&x.field===n&&pCrop(x.crop));if(!L.length)return null;L.sort((a,b)=>(+b.acres||0)-(+a.acres||0));return {crop:pCrop(L[0].crop),y:+L[0].exp_yield||null}}
 try{const ls=localStorage.getItem("jfag-pi");if(ls)S=merge(clone(DEF),JSON.parse(ls))}catch(e){}
 
 function leaseRent(n){if(!n)return null;try{const h=fhFor(String(n).replace(/ \((corn|bean) part\)$/,""));return h&&h.rent&&h.rent.perAc!=null?+h.rent.perAc:null}catch(e){return null}}
@@ -561,8 +574,8 @@ function crop(c){
   const sc=t?(+st.handling+(+st.monthly)*t+cash0*(+st.rate)/100*t/12):0;
   const net=t?fwd*(1-sh)-sc:cash0;return {k,lab,t,fut:fut[k],fwd,sc,net,gain:net-cash0}});
  const best=rows.reduce((a,r)=>r.gain>a.gain?r:a,rows[0]);
- const unsold=Math.max(0,bu-(+cr.sold||0));
- return {c,acres,bu,yld,cost,b0,cash0,be:cost/yld,index:cash0*yld/cost*100,profit:cash0*yld-cost,rows,best,unsold,src,fut0:fut[m[0][0]],m0:m[0][0]};
+ const sf=soldFrom(c,2026),sold=sf?sf.bu:(+cr.sold||0),unsold=Math.max(0,bu-sold);
+ return {c,acres,bu,yld,cost,b0,cash0,be:cost/yld,index:cash0*yld/cost*100,profit:cash0*yld-cost,rows,best,unsold,src,fut0:fut[m[0][0]],m0:m[0][0],sf,sold,binned:binnedFrom(c)};
 }
 
 function render(){
@@ -604,7 +617,7 @@ function render(){
  const cap0=+S.storage.cap||1,pc=v=>Math.min(100,v/cap0*100);
  $("binHead").textContent=`${num(alloc.corn+alloc.soy)} of ${num(cap0)} bu`;
  $("bin").innerHTML=`<div style="width:${pc(alloc.corn)}%;background:var(--red)"></div><div style="width:${pc(alloc.soy)}%;background:var(--slate)"></div>`;
- $("binTxt").innerHTML=["corn","soy"].map(c=>{const X=C[c],sell=X.unsold-alloc[c];return `<div><b class="${c}">${NAME[c]}</b>: ${num(X.unsold)} bu unsold (${esc(X.src)}). `+(alloc[c]?`Store ${num(alloc[c])} to ${esc(X.best.lab)} (+${usd(alloc[c]*X.best.gain,0)})`+(sell>0?`, sell ${num(sell)} now.`:"."):(X.best.gain>0?`Bins are full: sell ${num(sell)} now or rent commercial space.`:`Sell now: no month covers the cost of storing (best is ${ct(Math.max(...X.rows.slice(1).map(r=>r.gain)))}).`))+`</div>`}).join("")+
+ $("binTxt").innerHTML=["corn","soy"].map(c=>{const X=C[c],sell=X.unsold-alloc[c];return `<div><b class="${c}">${NAME[c]}</b>: ${num(X.unsold)} bu unsold (${esc(X.src)}${X.sf?`; ${num(X.sf.bu)} bu sold on ${X.sf.n} contract${X.sf.n>1?"s":""}${X.sf.avg?" averaging "+px(X.sf.avg):""}`:""}${X.binned!=null?`; ${num(X.binned)} bu in the bins per the bin log`:""}). `+(alloc[c]?`Store ${num(alloc[c])} to ${esc(X.best.lab)} (+${usd(alloc[c]*X.best.gain,0)})`+(sell>0?`, sell ${num(sell)} now.`:"."):(X.best.gain>0?`Bins are full: sell ${num(sell)} now or rent commercial space.`:`Sell now: no month covers the cost of storing (best is ${ct(Math.max(...X.rows.slice(1).map(r=>r.gain)))}).`))+`</div>`}).join("")+
   `<div class="note">Lock the carry with a futures hedge or HTA for the storage month so a price drop doesn't eat it.</div>`;
  // targets
  const t=S.targets;
@@ -1120,8 +1133,8 @@ function planDef(){const fy=k=>{const ys=["2022","2023","2024","2025","2026"].ma
 function planRot(f){return f.y26c==="c"?"soy":"corn"}
 function planRows(){const P=S.plan27=S.plan27||{};P.crop=P.crop||{};const D=planDef(),pc=P.pc??D.pc,ps=P.ps??D.ps,yb={c:P.yc??D.yc,s:P.ys??D.ys},adj=1+(+(P.adj||0))/100;
  const rows=MAP.fields.map(f=>{const rel=k=>{const x=f.cs&&f.cs[k];if(x&&x.farm)return x.field/x.farm;const o=f.cs&&f.cs[k==="c"?"s":"c"];return o&&o.farm?o.field/o.farm:1};
-  const e={};for(const [K,k,pr] of [["corn","c",pc],["soy","s",ps]]){const y=yb[k]*rel(k)*adj*(f.y26c===k?(k==="c"?0.9:0.95):1),cost=costAc(K,S.fields[f.n]||null,f.n);e[K]={y,cost,be:cost/y,pa:pr*y-cost,hist:!!(f.cs&&f.cs[k])}}
-  const crop=P.crop[f.n]||planRot(f);return {f,crop,e,rot:planRot(f)}});
+  const pp=planFrom(f.n,2027);const e={};for(const [K,k,pr] of [["corn","c",pc],["soy","s",ps]]){const y=(pp&&pp.y&&pp.crop===K?pp.y*adj:yb[k]*rel(k)*adj*(f.y26c===k?(k==="c"?0.9:0.95):1)),cost=costAc(K,S.fields[f.n]||null,f.n);e[K]={y,cost,be:cost/y,pa:pr*y-cost,hist:!!(f.cs&&f.cs[k])}}
+  const crop=P.crop[f.n]||(pp&&pp.crop)||planRot(f);return {f,crop,e,rot:planRot(f),pp}});
  return {rows,pc,ps,yb,D,P}}
 function renderPlan(){const T=$("plTbl");if(!T||$("p-plan").hidden)return;const {rows,pc,ps,yb,D,P}=planRows();
  const setv=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=v};setv("plPc",pc.toFixed(2));setv("plPs",ps.toFixed(2));setv("plYc",yb.c);setv("plYs",yb.s);$("plAdj").value=String(P.adj||0);
@@ -1420,7 +1433,7 @@ function renderAdd(){if($("p-add").hidden)return;
  $("addImports").innerHTML=im.length?`<table><tr><th class="l">File</th><th class="l">Type</th><th>Rows</th><th class="l">Fields</th><th class="l">Unmatched</th></tr>`+im.map(x=>`<tr><td class="l">${esc(x.name||"")}</td><td class="l">${esc(ADD_KIND[x.kind]||x.kind)}</td><td>${num(x.n||0)}</td><td class="l">${num(x.fields||0)}</td><td class="l ${x.unmatched?"bad":"miss"}">${x.unmatched?esc(x.unmatched):"none"}</td></tr>`).join("")+`</table>`:`<p class="note">No John Deere exports uploaded yet. In Operations Center: Analyze → Work Analyzer → pick Harvest, Seeding or Application and the year → export → XLSX (All Data), then upload it here.</p>`;
  // uploads
  const up=ADD.uploads.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
- $("upTbl").innerHTML=`<tr><th class="l">File</th><th class="l">Type</th><th class="l">Year</th><th class="l">Note</th><th class="l">Added</th><th class="l">Read in</th></tr>`+(up.length?up.map(u=>`<tr><td class="l">${u.assetId?`<a href="/_blob/${encodeURIComponent(u.assetId)}" target="_blank" rel="noopener">${esc(u.name)}</a>`:esc(u.name)}</td><td class="l">${esc(ADD_KIND[u.kind]||u.kind)}</td><td class="l">${esc(u.year||"")}</td><td class="l" style="white-space:normal">${esc(u.note||"")}</td><td class="l miss">${esc(String(u.at||"").slice(0,10))}${u.by&&ADD.me&&u.by===ADD.me?" · you":""}</td><td class="l ${u.parsed?"ok":"miss"}">${u.parsed?"Yes, "+num(u.parsed)+" rows":"Saved"}</td></tr>`).join(""):`<tr><td class="l miss" colspan="6">Nothing uploaded yet.</td></tr>`);
+ $("upTbl").innerHTML=`<tr><th class="l">File</th><th class="l">Type</th><th class="l">Year</th><th class="l">Note</th><th class="l">Added</th><th class="l">Read in</th></tr>`+(up.length?up.map(u=>`<tr><td class="l">${u.assetId?`<a href="/_blob/${encodeURIComponent(u.assetId)}" target="_blank" rel="noopener">${esc(u.name)}</a>`:u.driveUrl&&/^https:\/\//.test(u.driveUrl)?`<a href="${esc(u.driveUrl)}" target="_blank" rel="noopener">${esc(u.name)}</a> <span class="miss">(Drive)</span>`:esc(u.name)}</td><td class="l">${esc(ADD_KIND[u.kind]||u.kind)}</td><td class="l">${esc(u.year||"")}</td><td class="l" style="white-space:normal">${esc(u.note||"")}</td><td class="l miss">${esc(String(u.at||"").slice(0,10))}${u.by&&ADD.me&&u.by===ADD.me?" · you":""}</td><td class="l ${u.parsed?"ok":"miss"}">${u.parsed?"Yes, "+num(u.parsed)+" rows":"Saved"}</td></tr>`).join(""):`<tr><td class="l miss" colspan="6">Nothing uploaded yet.</td></tr>`);
  // prices
  const yr=$("prYear").value||"2026",q=($("prSearch").value||"").toLowerCase(),P=addProducts(yr).filter(p=>!q||p.name.toLowerCase().includes(q));
  const opts=p=>p.type==="seed"?[["unit","per bag/unit"]]:Object.keys(ADD_PU[p.unit]||{gal:1}).map(k=>[k,"per "+k]);
@@ -1469,6 +1482,43 @@ async function addSavePrice(name,patch){if(!ADD.db)return;const yr=$("prYear").v
   db.collection("prices").onSnapshot(s=>{const P={};s.docs.forEach(d=>P[d.id]=d.data());ADD.prices=P;render()},()=>{});
   render()}catch(e){}})()})();
 
+
+// ---- Google Drive inbox (data thread, Dec 1 2026). Jordan/Reed drop files in a shared Drive folder; the page owner presses
+// Pull data, which lists the folder through the viewer's Google Drive connector, reads John Deere exports and logs the rest.
+const DRIVE_FOLDER="1yY6IkaZDpHwcXcZB9hNvUzAop_USMbdD",DRIVE_URL="https://drive.google.com/drive/folders/"+DRIVE_FOLDER;
+const DRV={mcp:null,busy:false,msg:""};
+function drvB64(s){const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function drvBytes(res){const blocks=(res&&res.content)||[];
+ for(const b of blocks){const r=b&&(b.resource||b);if(r&&typeof r.blob==="string")return drvB64(r.blob);if(b&&b.type==="image"&&typeof b.data==="string")return drvB64(b.data)}
+ const p=res&&res.payload;const cand=p&&typeof p==="object"?(p.content||p.base64Content||p.data||p.blob):null;
+ if(typeof cand==="string"&&cand.length>100&&/^[A-Za-z0-9+/=\s]+$/.test(cand.slice(0,200)))return drvB64(cand.replace(/\s/g,""));
+ return null}
+async function drvPull(){if(DRV.busy)return;const out=$("drvMsg");
+ if(!DRV.mcp){out.textContent="Google Drive isn't connected in this view. Open the page in claude.ai with your Google Drive connector on.";return}
+ if(!ADD.db){out.textContent="Shared storage isn't connected yet; try again in a moment.";return}
+ DRV.busy=true;out.textContent="Looking in the Drive folder…";let added=0,read=0,skipped=0,errs=[];
+ try{const lr=await DRV.mcp.callTool("Google Drive","search_files",{query:`parentId = '${DRIVE_FOLDER}' and trashed = false`,excludeContentSnippets:true,pageSize:100,orderBy:"modifiedTime desc"});
+  const files=((lr&&lr.payload&&lr.payload.files)||[]).filter(f=>f&&f.id&&f.mimeType!=="application/vnd.google-apps.folder");
+  const known=new Map(ADD.uploads.filter(u=>u.driveId).map(u=>[u.driveId,u]));
+  for(const f of files){if(/^README/i.test(f.title||""))continue;const prev=known.get(f.id);if(prev&&prev.modified===f.modifiedTime){skipped++;continue}
+   out.textContent=`Reading ${f.title}…`;let parsed=null;
+   if(/\.(xlsx|xls|csv)$/i.test(f.title||"")||/spreadsheet|excel|csv/i.test(f.mimeType||"")){
+    try{const dr=await DRV.mcp.callTool("Google Drive","download_file_content",{fileId:f.id});const bytes=drvBytes(dr);
+     if(bytes){parsed=await addParseDeere(new File([bytes],f.title||"file.xlsx"))}else errs.push(f.title+": couldn't read the file contents")}catch(e){errs.push(f.title+": "+(e&&e.code||e&&e.message||"error"))}}
+   const id=prev?prev.id:"d"+f.id.slice(0,24).replace(/[^A-Za-z0-9_-]/g,""),at=new Date().toISOString();
+   const kind=parsed?parsed.kind:(/invoice|inv/i.test(f.title)?(/seed/i.test(f.title)?"seed_invoice":/chem/i.test(f.title)?"chem_invoice":"fert_invoice"):/ticket|settle/i.test(f.title)?"scale_tickets":"other");
+   await ADD.db.doc("uploads/"+id).set({id,name:String(f.title||"").slice(0,200),size:+f.fileSize||0,type:f.mimeType||"",kind,year:"",note:"From Google Drive inbox",assetId:"",driveId:f.id,driveUrl:/^https:\/\//.test(f.viewUrl||"")?f.viewUrl:"",modified:f.modifiedTime||"",by:ADD.me||"",at,parsed:parsed?parsed.rows.length:0});
+   added++;
+   if(parsed){read++;let FH=null;try{FH=FIELD_HISTORY}catch(e){}const names=[...new Set(parsed.rows.map(r=>r[0]))],un=names.filter(n=>!FH||!FH[n]);
+    const per=Math.max(1,Math.floor(parsed.rows.length/Math.ceil(JSON.stringify(parsed.rows).length/200000)));
+    for(let k=0,p=0;k<parsed.rows.length;k+=per,p++){const pid=p?id+"-p"+p:id;await ADD.db.doc("imports/"+pid).set({id:pid,base:id,part:p,name:String(f.title||"").slice(0,200),kind:parsed.kind,at,n:p?0:parsed.rows.length,fields:p?0:names.length-un.length,unmatched:p?"":un.slice(0,12).join(", "),rows:JSON.stringify(parsed.rows.slice(k,k+per))})}}}
+  out.innerHTML=`<span class="ok">Done: ${added} new or changed file${added===1?"":"s"}${read?`, ${read} John Deere export${read===1?"":"s"} read in`:""}${skipped?`, ${skipped} already loaded`:""}.</span>`+(errs.length?`<br><span class="bad">${errs.map(esc).join("<br>")}</span>`:"");
+  try{localStorage.setItem("jfag-drv-last",new Date().toISOString())}catch(e){}}
+ catch(e){out.innerHTML=`<span class="bad">Couldn't reach Google Drive: ${esc(e&&e.code||e&&e.message||"error")}${e&&e.code==="not_granted"?" (allow Google Drive for this page when it asks)":""}</span>`}
+ finally{DRV.busy=false}}
+(async()=>{try{DRV.mcp=await claude.use("mcp")}catch(e){}})();
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="drvPull")drvPull()});
+
 const PAGES=["dashboard","markets","triggers","fields","map","varieties","trends","weather","plan","rent","opps","assumptions","seed","add"];
 function route(){const h=(location.hash||"").slice(1);let pg=PAGES.includes(h)?h:"dashboard";curField=null;
  curOpp=null;if(h.startsWith("opp/")){try{curOpp=decodeURIComponent(h.slice(4))}catch(e){}pg="opps"}
@@ -1487,6 +1537,7 @@ route();
  (window.claude&&window.claude.use?window.claude.use("assets"):Promise.resolve(null)).then(a=>{ASSETS=a||null;if(curOpp){const v=$("oppView");if(v)v.dataset.cur="";render()}}).catch(()=>{ASSETS=null});
  db=await (window.claude&&window.claude.use?window.claude.use("db"):null);if(!db)return;
  sDoc=db.doc("settings/main");
+ for(const [k,col] of [["gc","grain_contracts"],["bm","bin_moves"],["cp","crop_plans"]])try{db.collection(col).onSnapshot(s=>{PORTAL[k]=s.docs.map(d=>d.data());render()},()=>{})}catch(e){}
  sDoc.onSnapshot(s=>{if(s.exists&&!s.metadata.hasPendingWrites&&!dirty){S=merge(clone(DEF),clone(s.data()));$("loc").value=S.loc;$("savestate").textContent="Saved and shared";render()}},()=>{});
  db.doc("market/latest").onSnapshot(s=>{if(s.exists){const d=clone(s.data());if(d.fut&&d.fut.corn&&d.fut.soy&&d.basis){M=merge(clone(MARKET0),d);remoteMarket=true;
   $("loc").innerHTML=Object.entries(M.basis).map(([k,b])=>`<option value="${esc(k)}"${k===S.loc?" selected":""}>${esc(b.name)}</option>`).join("");fillMonths();render()}}},()=>{});

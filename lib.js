@@ -43,6 +43,9 @@ export const isEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 export function page({ title, user, body, active }) {
   const nav = user ? `<nav class="top"><a class="brand" href="/">Jackson Family Ag</a>
     <a href="/"${active === 'index' ? ' class="on"' : ''}>Profit Index</a>
+    <a href="/plan"${active === 'plan' ? ' class="on"' : ''}>Crop plan</a>
+    <a href="/grain"${active === 'grain' ? ' class="on"' : ''}>Contracts</a>
+    <a href="/bins"${active === 'bins' ? ' class="on"' : ''}>Bins</a>
     <a href="/documents"${active === 'documents' ? ' class="on"' : ''}>Documents</a>
     ${ROLES[user.role]?.team ? `<a href="/team"${active === 'team' ? ' class="on"' : ''}>Team</a>` : ''}
     <span class="sp"></span><span class="who">${esc(user.name || user.email)}</span>

@@ -11,6 +11,9 @@ plus field documents, land contracts and team access.
 | Path | What |
 | --- | --- |
 | `/` | Profit Index. Its shared settings and opportunity uploads are stored through `public/claude-shim.js`. |
+| `/plan` | Crop plan by year and field: crop, acres, hybrids and seeding rate, fertilizer and chemical with rates and prices, expected yield, input $/ac. 2026 loads from the John Deere records (`data/plan_seed_2026.json`, rebuilt with `node scripts/build-plan-seed.js`). |
+| `/grain` | Grain contracts: buyer, type, delivery month, bushels, futures, basis, price; delivered vs open |
+| `/bins` | Bins with capacity, grain in and out (harvest, hauled against a contract, transfers, counts) |
 | `/documents` | Every field, its land contract terms, uploaded files, and contracts coming due |
 | `/documents/:field` | One field's contracts and files |
 | `/team` | Add, remove and change access; recent activity log |
@@ -33,3 +36,10 @@ See CHANGELOG.md for what changed and what is left to deploy.
 
 ## Develop
 `npm install`, then `npm test` (needs Playwright). Migrations in `db/` run on each deploy.
+
+## Shared records the Profit Index can read
+All in the record store (`coll_docs`), readable with `db.collection(name)`:
+- `crop_plans`, id `YEAR-field-slug-crop`: `{year, field, crop (corn|soy|wheat|cover), acres, exp_yield, varieties:[{name, acres, rate}], inputs:[{type (fert|chem|other), product, rate, unit, passes}], other_cost_ac, notes}`
+- `prices`, id `slug(YEAR-product)` (seed is `Seed: <hybrid>`): `{product, year, price, per}`; shared with Add data
+- `grain_contracts`: `{crop, crop_year, buyer, number, type, date, delivery (YYYY-MM), bushels, futures, basis, cash, delivered_manual, notes}`; price = cash, else futures + basis
+- `bins`: `{name, capacity, note}`; `bin_moves`: `{date, bin, crop, dir (in|out), bu, kind, contract, note}`; delivered on a contract = `delivered_manual` + its `out` moves

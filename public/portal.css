@@ -5,6 +5,7 @@ main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
 nav.top{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px}
 nav.top a{color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px}nav.top a.on,nav.top a:hover{background:var(--bg)}
 nav.top .brand{font-weight:700;color:var(--green)}nav.top .sp{flex:1}nav.top .who{color:var(--mute);margin-right:6px}nav.top form{margin:0}
+a.btn{text-decoration:none;display:inline-block}
 button,.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer}
 button.ghost{background:transparent;color:var(--green)}button.link{background:none;border:0;color:var(--mute);padding:6px 8px}button.danger{background:transparent;border-color:var(--red);color:var(--red)}
 input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
