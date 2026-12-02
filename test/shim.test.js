@@ -56,6 +56,17 @@ test('Profit Index runs on the portal shim', async () => {
     });
     assert.ok(seen.includes('o1:booked'), 'collection set seen: ' + JSON.stringify(seen));
     assert.equal(seen.at(-1), '', 'delete seen');
+    const add = await pg.evaluate(async () => {
+      const db = await window.claude.use('db'), user = await window.claude.use('user');
+      const got = []; db.collection('prices').onSnapshot(s => got.push(s.docs.map(d => d.id).join(',')));
+      await db.doc('prices/2026-uan-28').set({ product: 'UAN 28', price: 312.5 });
+      await new Promise(r => setTimeout(r, 300));
+      const one = await db.doc('prices/2026-uan-28').get();
+      return { me: await user.id(), seen: got.at(-1), price: one.exists && one.data().price };
+    });
+    assert.equal(add.me, 't@x.com');
+    assert.equal(add.seen, '2026-uan-28', 'Add data price saved to the prices collection');
+    assert.equal(add.price, 312.5);
     assert.deepEqual(errs, []);
   } finally { await b.close(); srv.close(); }
 });

@@ -12,7 +12,15 @@
   }
   const snap = (j, pending) => ({ exists: !!j.exists, data: () => j.data, metadata: { hasPendingWrites: !!pending } });
 
+  // "uploads/x", "imports/x", "prices/x" and "seedsales_*/x" are records in a collection.
+  const COLL_DOC = /^(seedsales_[a-z]+|uploads|imports|prices)\/([A-Za-z0-9_-]+)$/;
   function doc(path) {
+    const cm = COLL_DOC.exec(path);
+    if (cm) {
+      const c = collection(cm[1]), d = c.doc(cm[2]);
+      const one = s => { const x = s.docs.find(y => y.id === cm[2]); return x ? { exists: true, data: x.data, metadata: { hasPendingWrites: false } } : { exists: false, data: () => undefined, metadata: { hasPendingWrites: false } }; };
+      return { id: cm[2], set: d.set, delete: d.delete, async get() { return one(await c.get()); }, onSnapshot(next, error) { return c.onSnapshot(s => next(one(s)), error); } };
+    }
     const url = '/api/doc/' + path;
     let last = null; const subs = new Set(); let timer = null;
     async function refresh() {
@@ -31,7 +39,9 @@
     };
   }
 
-  function collection(name) {
+  const colls = {};
+  function collection(name) { return colls[name] || (colls[name] = makeCollection(name)); }
+  function makeCollection(name) {
     const base = '/api/col/' + encodeURIComponent(name);
     let last = null; const subs = new Set(); let timer = null;
     const qsnap = j => { const docs = j.docs.map(d => ({ id: d.id, exists: true, data: () => d.data })); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), metadata: { hasPendingWrites: false } }; };
@@ -72,6 +82,7 @@
     const m = await meP;
     if (cap === 'db') return { doc, collection };
     if (cap === 'assets') return m && m.write ? assets : null;
+    if (cap === 'user') return m ? { async id() { return m.email; }, async name() { return m.name || m.email; } } : null;
     return null;
   };
 
